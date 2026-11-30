@@ -148,6 +148,10 @@ Ist ein Programm auf dem anderen Rechner noch nicht installiert, liegt sein Symb
 - **Dunkle Dialoge im hellen Theme:** Unter *Systemeinstellungen → Themen → Einstellungen* bei „Dunkler Modus“ den hellen Modus bevorzugen.
 - Nach Änderungen Cinnamon neu laden: **Alt + F2**, `r`, Enter.
 
+## Entstehung
+
+Monterra wurde mit Hilfe eines KI-Assistenten (Claude von Anthropic) entwickelt. Ich habe festgelegt, was es können und wie es aussehen soll, jeden Teil auf meinen eigenen Rechnern mit Linux Mint 22.3 / Cinnamon 6.6 getestet und die dabei gefundenen Fehler behoben. Der gesamte Code ist Open Source unter der GPL-3.0 – jede Zeile lässt sich lesen, ändern und weitergeben. Fehlerberichte und Pull Requests sind willkommen.
+
 ## Lizenz
 
 Monterra ist ein abgeleitetes Werk von **Mint-Y** (© Linux Mint, Clement Lefebvre u. a.) und steht wie dieses unter der **GNU GPL v3 oder neuer** (siehe `LICENSE`). Symbole, Mauszeiger, Fensterknöpfe, Dock und Hintergrundbilder wurden für Monterra neu gestaltet; einige weiße Symbolformen stammen aus [Phosphor Icons](https://phosphoricons.com) (MIT-Lizenz, siehe `source/third_party/phosphor/LICENSE`). Monterra ist ein unabhängiges Gemeinschaftsprojekt und steht in keiner Verbindung zu Linux Mint.

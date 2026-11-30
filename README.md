@@ -54,6 +54,10 @@ The installer opens a Monterra-styled assistant with previews. Options: `bash se
 
 Everything needed to rebuild the themes, icons, cursors and wallpapers is in [`source/`](source/README.txt). The themes are generated from [linuxmint/mint-themes](https://github.com/linuxmint/mint-themes) with a small Monterra layer on top.
 
+## How Monterra was made
+
+Monterra was developed with the help of an AI assistant (Claude by Anthropic). I decided what it should do and look like, tested every part on my own machines with Linux Mint 22.3 / Cinnamon 6.6 and fixed the bugs that came up. All code is open source under the GPL-3.0 – you can read, change and share every line. Bug reports and pull requests are welcome.
+
 ## Licence and credits
 
 - Monterra is released under the **GNU GPL v3** (see [LICENSE](LICENSE)), as it is based on **Mint-Y** by the Linux Mint team (GPL-3.0).
