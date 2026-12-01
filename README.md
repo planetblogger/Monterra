@@ -16,7 +16,7 @@ Made for **Linux Mint 22.3 (Cinnamon 6.6)**, prepared for Mint 23 / Cinnamon 6.8
    bash setup.sh
    ```
 
-The installer asks for your language first (Deutsch · English · Español), then lets you choose light or dark, panel and dock layout, wallpaper and accent colour (with previews), window-button size and optional extras. Your previous settings are backed up; **“Remove Monterra completely”** in the same installer restores everything.
+The installer asks for your language first (Deutsch · English · Español), then lets you choose light or dark, panel and dock layout, wallpaper and accent colour (with previews), window-button size and side (left or right) and optional extras. With your password the wallpapers go to `/usr/share/backgrounds/Monterra` like Linux Mint's own (System Settings → Backgrounds → “Monterra”), without it to your Pictures folder. Your previous settings are backed up; **“Remove Monterra completely”** in the same installer restores everything.
 
 The installer opens a Monterra-styled assistant with previews. Options: `bash setup.sh --classic` (separate dialogs as before) · `--text` (questions in the terminal) · `--lang=en`
 

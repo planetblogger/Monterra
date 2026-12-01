@@ -12,9 +12,12 @@
 #              (--color=FARBE wählt das passende Motiv; frühere deutsche Namen gehen weiterhin)
 #     bash tools/setup.sh --accent=green -> Akzentfarbe (Knöpfe, Auswahl, Ordner), Standard: Blue
 #     bash tools/setup.sh --keep-wallpaper -> Hintergrundbild nicht ändern
+#     bash tools/setup.sh --button-side=right -> Fensterknöpfe rechts (Standard: links)
 #     bash tools/setup.sh --restore  -> vorherige Einstellungen wiederherstellen
 #
-#  Das Skript kopiert nichts nach /usr und braucht kein sudo.
+#  Das Skript kopiert nichts nach /usr und braucht kein sudo. Liegen die Hintergründe schon
+#  in /usr/share/backgrounds/Monterra (tools/wallpapers.sh), werden sie von dort verwendet,
+#  sonst in den Bilder-Ordner kopiert.
 # =====================================================================
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -24,6 +27,8 @@ VARIANT="Monterra"
 LAYOUT=0
 WALL="Sky"
 AKZENT=""
+SIDE_CONF="$HOME/.config/monterra-buttons-side.conf"
+SIDE="$(cat "$SIDE_CONF" 2>/dev/null || echo left)"
 . "$HERE/motifs.sh"
 OLDCOLORS="Blau Indigo Lila Pink Rot Orange Gelb Gruen Petrol Cyan Braun Grau Graphit"   # Farbwellen früherer Versionen
 OLDMOTIFS="Himmel Wueste Mars Dschungel Seide Bluete"                                 # deutsche Dateinamen bis 1.1
@@ -38,6 +43,7 @@ for arg in "$@"; do
     --waves|--dunes|--silk|--bloom) ;;      # frühere Motive – gibt es nicht mehr, Standard wird verwendet
     --keep-wallpaper) WALL="none" ;;
     --accent=*|--akzent=*) AKZENT="${arg#*=}" ;;
+    --button-side=*) SIDE="${arg#*=}" ;;
     --restore)
       if [ -f "$BACKUP" ]; then
         dconf reset -f /org/cinnamon/ && dconf load /org/cinnamon/ < "$BACKUP"
@@ -46,7 +52,7 @@ for arg in "$@"; do
         echo "Keine Sicherung gefunden ($BACKUP)."
       fi
       exit 0 ;;
-    -h|--help) sed -n 2,16p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,20p "$0"; exit 0 ;;
   esac
 done
 
@@ -69,13 +75,16 @@ fi
 # Datei-URI für gsettings (Leerzeichen im Ordnernamen werden als %20 geschrieben)
 file_uri() { python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$1"; }
 WPDIR=""
+SYSWP=/usr/share/backgrounds/Monterra
 if [ -d "$ROOT/wallpapers" ]; then
   PICDIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Bilder")"
   WPDIR="$PICDIR/Monterra Wallpaper"
-  mkdir -p "$WPDIR" && cp "$ROOT"/wallpapers/*.jpg "$WPDIR/" 2>/dev/null || true
+  # ohne systemweite Hintergründe (kein Passwort): in den Bilder-Ordner kopieren
+  [ -f "$SYSWP/Monterra-Sky-Light.jpg" ] || { mkdir -p "$WPDIR" && cp "$ROOT"/wallpapers/*.jpg "$WPDIR/" 2>/dev/null || true; }
   # früherer Ordnername „Monterra“: Monterra-Bilder umziehen, eingestellten Hintergrund mitnehmen
   OLDDIR="$PICDIR/Monterra"
   if [ -d "$OLDDIR" ]; then
+    mkdir -p "$WPDIR"
     CUR_WP="$(gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null | tr -d "'")"
     for f in "$OLDDIR"/Monterra-*; do
       [ -f "$f" ] || continue
@@ -117,6 +126,20 @@ if [ -d "$ROOT/wallpapers" ]; then
   done
   # war eines davon eingestellt, auf das passende neue Motiv wechseln (auch bei --keep-wallpaper)
   if [ -n "$OLD_IN_USE" ] && [ "$WALL" = "none" ]; then WALL="$OLD_IN_USE"; fi
+  # systemweite Hintergründe vorhanden: Kopien im Bilder-Ordner durch sie ersetzen
+  if [ -f "$SYSWP/Monterra-Sky-Light.jpg" ]; then
+    CUR_WP="$(gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null | tr -d "'")"
+    for f in "$ROOT"/wallpapers/Monterra-*.jpg; do
+      old="$WPDIR/$(basename "$f")"
+      [ -f "$old" ] || continue
+      if [ "$CUR_WP" = "file://$old" ] || [ "$CUR_WP" = "$(file_uri "$old")" ]; then
+        gsettings set org.cinnamon.desktop.background picture-uri "$(file_uri "$SYSWP/$(basename "$f")")"
+      fi
+      rm -f "$old"
+    done
+    rmdir "$WPDIR" 2>/dev/null || true        # nur wenn leer – eigene Bilder bleiben
+    WPDIR="$SYSWP"
+  fi
 fi
 gtk-update-icon-cache -f -t "$HOME/.icons/Monterra" >/dev/null 2>&1 || true
 
@@ -143,8 +166,15 @@ else
   gsettings set org.x.apps.portal color-scheme 'prefer-light' 2>/dev/null || true
 fi
 
-# 4) Fensterknöpfe links (Schließen, Minimieren, Maximieren)
-gsettings set org.cinnamon.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+# 4) Fensterknöpfe links (Schließen, Minimieren, Maximieren) oder rechts (Minimieren, Maximieren, Schließen)
+#    – dieselben Werte wie Systemeinstellungen → Fenster → Knopfanordnung
+case "$SIDE" in
+  right|rechts|derecha) SIDE=right; LAYOUT_BTN=':minimize,maximize,close' ;;
+  *)                    SIDE=left;  LAYOUT_BTN='close,minimize,maximize:' ;;
+esac
+gsettings set org.cinnamon.desktop.wm.preferences button-layout "$LAYOUT_BTN"
+gsettings set org.gnome.desktop.wm.preferences button-layout "$LAYOUT_BTN" 2>/dev/null || true   # Flatpak-/GNOME-Programme
+mkdir -p "$(dirname "$SIDE_CONF")" && echo "$SIDE" > "$SIDE_CONF"
 
 # 5) Schrift: Inter (frei verfügbar, klar und gut lesbar)
 if fc-list | grep -qi "Inter"; then

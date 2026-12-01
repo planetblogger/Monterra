@@ -325,8 +325,10 @@ if [ "$MODE" = "uninstall" ]; then
       step "$S_UN_LOGIN" sudo bash "$HERE/tools/login-screen.sh" --remove
   fi
   step "$S_UN_RESTORE" bash "$HERE/tools/setup.sh" --restore
+  [ "$SUDO_OK" = 1 ] && [ -f /usr/share/cinnamon-background-properties/monterra.xml ] && \
+    step "$S_UN_WALLPAPERS" sudo bash "$HERE/tools/wallpapers.sh" --remove
   pkill -f "monterra/(accent|akzent)-sync[.]sh" 2>/dev/null   # Abgleich beenden (eigener Aufruf, damit pkill den Schritt nicht selbst trifft)
-  step "$S_UN_FILES" bash -c 'rm -rf ~/.themes/Monterra ~/.themes/Monterra-* ~/.config/autostart/monterra-accent-sync.desktop ~/.config/autostart/monterra-akzent-sync.desktop ~/.local/share/monterra/accent-sync.sh ~/.local/share/monterra/accent.py ~/.local/share/monterra/akzent-sync.sh ~/.local/share/monterra/akzent.py ~/.config/monterra-paket.conf ~/.icons/Monterra ~/.icons/Monterra-* ~/.config/monterra-buttons.conf ~/.config/monterra-akzent.conf ~/.config/monterra-sprache.conf ~/.config/monterra-firefox.conf ~/.local/share/monterra/ausstehend'
+  step "$S_UN_FILES" bash -c 'rm -rf ~/.themes/Monterra ~/.themes/Monterra-* ~/.config/autostart/monterra-accent-sync.desktop ~/.config/autostart/monterra-akzent-sync.desktop ~/.local/share/monterra/accent-sync.sh ~/.local/share/monterra/accent.py ~/.local/share/monterra/akzent-sync.sh ~/.local/share/monterra/akzent.py ~/.config/monterra-paket.conf ~/.icons/Monterra ~/.icons/Monterra-* ~/.config/monterra-buttons.conf ~/.config/monterra-buttons-side.conf ~/.config/monterra-akzent.conf ~/.config/monterra-sprache.conf ~/.config/monterra-firefox.conf ~/.local/share/monterra/ausstehend'
   restart_cinnamon
   if [ ${#FAILED[@]} -eq 0 ]; then info "$S_UN_DONE"; else failed_report; fi
   [ "$UI" = "answers" ] && { [ ${#FAILED[@]} -eq 0 ] && echo "@@DONE ok" || echo "@@DONE failed"; }
@@ -407,6 +409,10 @@ fi
 BUTTONS=$(slider "$S_Q_BUTTONS" 14 32 2 "$CUR_BTN") || abort
 [[ "$BUTTONS" =~ ^[0-9]+$ ]] || BUTTONS=$CUR_BTN
 [ $((BUTTONS % 2)) -ne 0 ] && BUTTONS=$((BUTTONS - 1))
+CUR_SIDE="$(cat "$HOME/.config/monterra-buttons-side.conf" 2>/dev/null || echo left)"
+BTNSIDE=$(radio "$CUR_SIDE" "$S_Q_BUTTON_SIDE" \
+  left  "$S_SIDE_LEFT" \
+  right "$S_SIDE_RIGHT") || abort
 
 HAS_FIREFOX=off
 for d in "$HOME/.mozilla/firefox" "$HOME/.config/mozilla/firefox" "$HOME/.var/app/org.mozilla.firefox" "$HOME/snap/firefox/common/.mozilla/firefox"; do
@@ -433,6 +439,7 @@ fi   # Ende der Fragen
 [ "$AKZ" = match ] && AKZ="$(match_accent "$WALL")"
 AKZ="$(echo "$AKZ" | tr A-Z a-z)"
 [[ "$BUTTONS" =~ ^[0-9]+$ ]] || BUTTONS=16
+[ "$BTNSIDE" = right ] || BTNSIDE=left
 
 has() { [[ ":$EXTRAS:" == *":$1:"* ]]; }
 
@@ -446,6 +453,7 @@ case "$LAYOUT" in
 esac
 if [ "$WALL" = keep ]; then txt_wall="$S_SUM_WALL_KEEP"; else txt_wall="$(motif_name "$WALL")"; fi
 txt_akz="$(color_name "$AKZ")"
+[ "$BTNSIDE" = right ] && txt_side="$S_SIDE_RIGHT_SHORT" || txt_side="$S_SIDE_LEFT_SHORT"
 list=""
 has font     && list="$list\n   • $S_L_FONT"
 has appicons && list="$list\n   • $S_L_APPICONS"
@@ -461,13 +469,11 @@ has splash   && list="$list\n   • $S_L_SPLASH"
 has login    && list="$list\n   • $S_L_LOGIN"
 [ -z "$list" ] && list="\n   • $S_L_NONE"
 
-yesno "$S_SUM_TITLE\n\n   $S_SUM_VARIANT: $txt_variant\n   $S_SUM_LAYOUT: $txt_layout\n   $S_SUM_WALL: $txt_wall\n   $S_SUM_ACCENT: $txt_akz\n   $S_SUM_BUTTONS: $BUTTONS px\n\n   $S_SUM_EXTRAS:$list\n\n$S_SUM_OUTRO" || abort
+yesno "$S_SUM_TITLE\n\n   $S_SUM_VARIANT: $txt_variant\n   $S_SUM_LAYOUT: $txt_layout\n   $S_SUM_WALL: $txt_wall\n   $S_SUM_ACCENT: $txt_akz\n   $S_SUM_BUTTONS: $BUTTONS px · $txt_side\n\n   $S_SUM_EXTRAS:$list\n\n$S_SUM_OUTRO" || abort
 
 # ================================================================== INSTALL
 SUDO_OK=0
-if has font || has folders || has splash || has login; then
-  sudo_keepalive && SUDO_OK=1
-fi
+sudo_keepalive && SUDO_OK=1      # Hintergründe nach /usr/share/backgrounds/Monterra (ohne Passwort: Bilder-Ordner)
 
 # 1) Schrift
 if has font && [ "$SUDO_OK" = 1 ]; then
@@ -479,7 +485,8 @@ if has font && [ "$SUDO_OK" = 1 ]; then
 fi
 
 # 2) Themes, Symbole, Mauszeiger, Schrift, Fensterknöpfe, Hintergrund, Layout
-SETUP_ARGS=()
+[ "$SUDO_OK" = 1 ] && step "$S_I_WALLPAPERS" sudo bash "$HERE/tools/wallpapers.sh"
+SETUP_ARGS=("--button-side=$BTNSIDE")
 [ "$VARIANT" = dark ] && SETUP_ARGS+=(--dark)
 [[ "$LAYOUT" == menubar-* ]] && SETUP_ARGS+=(--layout)
 if [ "$WALL" = keep ]; then SETUP_ARGS+=(--keep-wallpaper); else SETUP_ARGS+=("--motif=$WALL"); fi
@@ -542,9 +549,9 @@ if [ "$SUDO_OK" = 1 ]; then
       [ -n "$LMOT" ] || LMOT=sky
     fi
     if [ "$VARIANT" = dark ]; then
-      step "$S_I_LOGIN_DARK" sudo bash "$HERE/tools/login-screen.sh" --motif "$LMOT"
+      step "$S_I_LOGIN_DARK" sudo bash "$HERE/tools/login-screen.sh" --accent "$AKZ" --motif "$LMOT"
     else
-      step "$S_I_LOGIN_LIGHT" sudo bash "$HERE/tools/login-screen.sh" --motif "$LMOT" --day
+      step "$S_I_LOGIN_LIGHT" sudo bash "$HERE/tools/login-screen.sh" --accent "$AKZ" --motif "$LMOT" --day
     fi
   fi
 elif has folders || has splash || has login; then

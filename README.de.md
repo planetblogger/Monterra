@@ -24,10 +24,10 @@ Der Installer fragt in kleinen Fenstern, was du möchtest, zeigt eine Zusammenfa
 | Panels & Dock | Menüleiste oben + Monterra Dock · Menüleiste oben + Panel unten · nur Monterra Dock · nichts ändern |
 | Hintergrund (mit Vorschaubildern) | Himmel · Wüste · Mars · Dschungel · Seidentuch · Blüte · nicht ändern |
 | Akzentfarbe (mit Vorschaubildern) | passend zum Hintergrund · eine der 13 Systemfarben |
-| Fensterknöpfe | Schieberegler 14–32 px in 2er-Schritten (Standard 16 px) |
+| Fensterknöpfe | Größe 14–32 px in 2er-Schritten (Standard 16 px) · links oder rechts |
 | Weitere Bestandteile | Schrift Inter 🔒 · Programm- und Web-App-Symbole · Automatik für neue Programme · Symbolwerkstatt · Fenstergröße merken · Weiche Fensterschatten (optional, vorab aus) · Firefox-Look · Thunderbird-Look · Ordnerfarben 🔒 · Boot-Splash 🔒 · Anmeldebildschirm 🔒 |
 
-🔒 = braucht einmal dein Passwort. Bisherige Einstellungen werden vorher gesichert; **„Monterra vollständig entfernen“** im selben Installer stellt alles wieder her. Der Installer kann beliebig oft gestartet werden (z. B. um von Hell auf Dunkel zu wechseln). Der Installer öffnet einen Assistenten im Monterra-Stil mit Vorschaubildern; einzelne Fenster wie früher: `bash setup.sh --classic` · Fragen im Terminal: `bash setup.sh --text` · Sprache vorwählen: `--lang=de|en|es` · Protokoll: `~/monterra-installer.log`
+🔒 = braucht einmal dein Passwort. Mit Passwort landen die Hintergründe wie bei Linux Mint in `/usr/share/backgrounds/Monterra` (Systemeinstellungen → Hintergründe → „Monterra“), ohne Passwort im Bilder-Ordner. Bisherige Einstellungen werden vorher gesichert; **„Monterra vollständig entfernen“** im selben Installer stellt alles wieder her. Der Installer kann beliebig oft gestartet werden (z. B. um von Hell auf Dunkel zu wechseln). Der Installer öffnet einen Assistenten im Monterra-Stil mit Vorschaubildern; einzelne Fenster wie früher: `bash setup.sh --classic` · Fragen im Terminal: `bash setup.sh --text` · Sprache vorwählen: `--lang=de|en|es` · Protokoll: `~/monterra-installer.log`
 
 ## Was enthalten ist
 
@@ -60,7 +60,7 @@ Der Installer fragt in kleinen Fenstern, was du möchtest, zeigt eine Zusammenfa
 setup.sh       geführte Installation und Deinstallation – der einzige Einstieg
 themes/        Monterra und Monterra-Dark (→ ~/.themes), accents/ = Abweichungen je Akzentfarbe
 icons/         Symbole, Mauszeiger, Ordnerfarben (→ ~/.icons)
-wallpapers/    12 Hintergrundbilder 3840 × 2160 (6 Motive × hell/dunkel) – landen bei der Installation in „Bilder/Monterra Wallpaper“
+wallpapers/    12 Hintergrundbilder 3840 × 2160 (6 Motive × hell/dunkel) – landen bei der Installation in /usr/share/backgrounds/Monterra (ohne Passwort in „Bilder/Monterra Wallpaper“)
 components/    Dock, Fensterschatten, Fenstergröße, Firefox- und Thunderbird-Look, Boot-Splash, Anmeldebildschirm, Ordnerfarben, Symbolwerkstatt
 tools/         Einzelskripte (werden vom Installer aufgerufen, auch einzeln nutzbar); languages/ = Texte des Installers
 my-icons/      hier eigene Symbole für andere Rechner ablegen (siehe Symbolwerkstatt)
@@ -83,7 +83,7 @@ cp -r icons/* ~/.icons/
 
 Das ergibt die blaue Akzentfarbe. Alle 13 Farben als eigene Themes (und den automatischen Abgleich) richtet `bash tools/accent-color.sh green` ein (deutsche Farbnamen wie `gruen` gehen ebenfalls).
 
-Dann unter **Systemeinstellungen → Themen**: Fensterrahmen, Steuerelemente und Desktop „Monterra“ (oder „Monterra-Dark“), Symbole „Monterra“, Mauszeiger „Monterra-Cursor“. Fensterknöpfe links in der Reihenfolge Schließen, Minimieren, Maximieren:
+Dann unter **Systemeinstellungen → Themen**: Fensterrahmen, Steuerelemente und Desktop „Monterra“ (oder „Monterra-Dark“), Symbole „Monterra“, Mauszeiger „Monterra-Cursor“. Fensterknöpfe links in der Reihenfolge Schließen, Minimieren, Maximieren (rechts: `':minimize,maximize,close'`):
 
 ```bash
 gsettings set org.cinnamon.desktop.wm.preferences button-layout 'close,minimize,maximize:'
@@ -95,7 +95,8 @@ Alle Skripte im entpackten Ordner aufrufen, ohne `sudo` (sie fragen bei Bedarf s
 
 | Aufgabe | Befehl |
 |---|---|
-| Theme, Symbole, Schrift, Knöpfe links aktivieren | `bash tools/setup.sh [--dark] [--layout] [--motif=desert\|--keep-wallpaper] [--accent=green]` |
+| Theme, Symbole, Schrift, Fensterknöpfe aktivieren | `bash tools/setup.sh [--dark] [--layout] [--motif=desert\|--keep-wallpaper] [--accent=green] [--button-side=left\|right]` |
+| Hintergründe nach /usr/share/backgrounds/Monterra · entfernen | `bash tools/wallpapers.sh` · `bash tools/wallpapers.sh --remove` |
 | Akzentfarbe wechseln (auch Ordner, Firefox, Thunderbird) | Systemeinstellungen → Themen → Anwendungen, oder `bash tools/accent-color.sh green` |
 | Monterra Menüleiste einrichten/aktualisieren · entfernen | `bash tools/menubar.sh` · `bash tools/menubar.sh --remove` |
 | Monterra Dock (optional unteres Panel entfernen) | `bash tools/dock.sh [--no-panel]` |

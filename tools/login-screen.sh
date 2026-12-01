@@ -6,6 +6,8 @@
 #     sudo bash tools/login-screen.sh --day           -> helle Fassung
 #     sudo bash tools/login-screen.sh --motif desert  -> passend zum Desktop-Hintergrund:
 #        sky desert mars jungle silk blossom  (--color FARBE wählt das passende Motiv)
+#     sudo bash tools/login-screen.sh --accent green -> Eingabefeld & Knöpfe in der Akzentfarbe
+#        (nimmt das Theme Monterra-Dark-<Farbe> aus ~/.themes des aufrufenden Nutzers)
 #     sudo bash tools/login-screen.sh --remove  -> vorherigen Anmeldebildschirm wiederherstellen
 #
 #  Der Anmeldebildschirm läuft vor der Anmeldung und kann ~/.themes nicht
@@ -22,16 +24,19 @@ fi
 CONF=/etc/lightdm/slick-greeter.conf
 BACKUP=/etc/lightdm/slick-greeter.conf.monterra-backup
 NOCONF=/etc/lightdm/.monterra-had-no-conf
-BG=/usr/share/backgrounds/monterra
+BG=/usr/share/backgrounds/Monterra/login
+OLDBG=/usr/share/backgrounds/monterra      # bis Version 1.4
 
 . "$HERE/motifs.sh"
-FARBE=Sky; DAY=0; REMOVE=0
+FARBE=Sky; DAY=0; REMOVE=0; ACCENT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --remove) REMOVE=1 ;;
     --day|--light) DAY=1 ;;
     --motif|--color|--motiv|--farbe) shift; FARBE="$(motif_of "${1:-sky}")" ;;
     --motif=*|--color=*|--motiv=*|--farbe=*) FARBE="$(motif_of "${1#*=}")" ;;
+    --accent) shift; ACCENT="${1:-}" ;;
+    --accent=*) ACCENT="${1#*=}" ;;
   esac
   shift
 done
@@ -47,8 +52,9 @@ if [ "$REMOVE" = 1 ]; then
   else
     echo "Keine Sicherung gefunden – $CONF bleibt unverändert."
   fi
-  rm -rf /usr/share/themes/Monterra /usr/share/themes/Monterra-Dark \
-         /usr/share/icons/Monterra /usr/share/icons/Monterra-Cursor "$BG"
+  rm -rf /usr/share/themes/Monterra /usr/share/themes/Monterra-Dark /usr/share/themes/Monterra-Dark-* \
+         /usr/share/icons/Monterra /usr/share/icons/Monterra-Cursor "$BG" "$OLDBG"
+  rmdir "$(dirname "$BG")" 2>/dev/null || true     # nur wenn keine Hintergründe mehr darin liegen
   echo "Systemweite Monterra-Dateien entfernt. Wirksam nach dem nächsten Abmelden."
   exit 0
 fi
@@ -61,8 +67,19 @@ done
 
 # 1) Dateien systemweit bereitstellen
 mkdir -p /usr/share/themes /usr/share/icons "$BG"
-rm -rf /usr/share/themes/Monterra /usr/share/themes/Monterra-Dark /usr/share/icons/Monterra /usr/share/icons/Monterra-Cursor
+rm -rf "$OLDBG"
+rm -rf /usr/share/themes/Monterra /usr/share/themes/Monterra-Dark /usr/share/themes/Monterra-Dark-* /usr/share/icons/Monterra /usr/share/icons/Monterra-Cursor
 cp -r "$ROOT/themes/Monterra" "$ROOT/themes/Monterra-Dark" /usr/share/themes/
+# Akzentfarbe: das passende dunkle Theme aus ~/.themes des Nutzers (Blue = Monterra-Dark)
+GREETER_THEME=Monterra-Dark
+A="$(echo "$ACCENT" | tr 'A-Z' 'a-z')"; A="${A^}"
+if [ -n "$A" ] && [ "$A" != Blue ]; then
+  UHOME="$(getent passwd "${SUDO_USER:-$(logname 2>/dev/null)}" | cut -d: -f6)"
+  if [ -n "$UHOME" ] && [ -f "$UHOME/.themes/Monterra-Dark-$A/gtk-3.0/gtk.css" ]; then
+    cp -rL "$UHOME/.themes/Monterra-Dark-$A" /usr/share/themes/
+    GREETER_THEME="Monterra-Dark-$A"
+  fi
+fi
 cp -r "$ROOT/icons/Monterra" "$ROOT/icons/Monterra-Cursor" /usr/share/icons/
 [ $DAY = 1 ] && V=Light || V=Dark
 IMG="Monterra-Login-$FARBE-$V.jpg"
@@ -71,7 +88,7 @@ rm -f "$BG"/Monterra-Login-*.jpg          # nur das gewählte Bild systemweit ab
 cp "$ROOT/components/login/$IMG" "$BG/"
 COLOR="$(awk -v f="$IMG" '$1 == f {print $2}' "$ROOT/components/login/colors.txt")"
 [ -n "$COLOR" ] || COLOR="#10143F"
-chmod -R a+rX /usr/share/themes/Monterra* /usr/share/icons/Monterra* "$BG"
+chmod -R a+rX /usr/share/themes/Monterra* /usr/share/icons/Monterra* "$(dirname "$BG")"
 gtk-update-icon-cache -f -t /usr/share/icons/Monterra >/dev/null 2>&1 || true
 
 # 2) Bisherige Konfiguration sichern (nur beim ersten Mal)
@@ -94,7 +111,7 @@ draw-user-backgrounds=false
 draw-grid=false
 show-hostname=false
 content-align=center
-theme-name=Monterra-Dark
+theme-name=$GREETER_THEME
 icon-theme-name=Monterra
 cursor-theme-name=Monterra-Cursor
 cursor-theme-size=24

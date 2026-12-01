@@ -320,6 +320,7 @@ class Wizard(Gtk.Window):
             "wall": "sky",
             "accent": "match",
             "buttons": self._current_buttons(),
+            "side": self._current_side(),
             "extras": self._default_extras(),
         }
         self.password = ""
@@ -340,6 +341,13 @@ class Wizard(Gtk.Window):
         self.apply_look()
 
     # ------------------------------------------------------------ Vorbelegung
+    def _current_side(self):
+        try:
+            v = open(os.path.expanduser("~/.config/monterra-buttons-side.conf")).read().strip()
+        except OSError:
+            v = "left"
+        return "right" if v == "right" else "left"
+
     def _current_buttons(self):
         try:
             v = open(os.path.expanduser("~/.config/monterra-buttons.conf")).read().strip()
@@ -395,9 +403,8 @@ class Wizard(Gtk.Window):
         return names[i].split(" – ")[0] if i < len(names) else key
 
     def needs_password(self):
-        if self.c["mode"] == "uninstall":
-            return True
-        return bool(self.c["extras"] & {"font", "folders", "splash", "login"})
+        # Installieren: immer – die Hintergründe kommen nach /usr/share/backgrounds/Monterra
+        return True
 
     def apply_look(self):
         """Den Assistenten selbst in Variante und Akzentfarbe der Auswahl zeigen."""
@@ -765,7 +772,22 @@ class Wizard(Gtk.Window):
         sc.connect("format-value", lambda s, v: f"{int(round(v / 2) * 2)} px")
         sc.connect("value-changed", self._on_buttons)
         p.body.pack_start(sc, False, False, 6)
+        # Seite – wie Systemeinstellungen → Fenster → Knopfanordnung
+        row = Gtk.Box(spacing=18, margin_top=14)
+        row.pack_start(label(self.t("S_W_SIDE_T"), "mw-card-title", wrap=False), False, False, 0)
+        left = Gtk.RadioButton.new_with_label(None, self.t("S_W_SIDE_LEFT"))
+        right = Gtk.RadioButton.new_with_label_from_widget(left, self.t("S_W_SIDE_RIGHT"))
+        (right if self.c["side"] == "right" else left).set_active(True)
+        left.connect("toggled", lambda b: self._on_side("left" if b.get_active() else "right"))
+        row.pack_start(left, False, False, 0)
+        row.pack_start(right, False, False, 0)
+        p.body.pack_start(row, False, False, 0)
         return p
+
+    def _on_side(self, side):
+        if side != self.c["side"]:
+            self.c["side"] = side
+            self.btn_preview.queue_draw()
 
     def _on_buttons(self, sc):
         v = int(round(sc.get_value() / 2) * 2)
@@ -795,12 +817,17 @@ class Wizard(Gtk.Window):
         cr.fill()
         cr.restore()
         s = self.c["buttons"]
-        x = 20
-        for col in ((1.0, 0.37, 0.34), (1.0, 0.74, 0.18), (0.16, 0.78, 0.25)):
+        gap = max(6, s * 0.45)
+        red, yellow, green = (1.0, 0.37, 0.34), (1.0, 0.74, 0.18), (0.16, 0.78, 0.25)
+        if self.c["side"] == "right":       # Minimieren, Maximieren, Schließen
+            cols, x = (yellow, green, red), W - 20 - 3 * s - 2 * gap
+        else:                               # Schließen, Minimieren, Maximieren
+            cols, x = (red, yellow, green), 20
+        for col in cols:
             cr.arc(x + s / 2, bar / 2, s / 2, 0, 6.2832)
             cr.set_source_rgb(*col)
             cr.fill()
-            x += s + max(6, s * 0.45)
+            x += s + gap
         cr.set_source_rgba(*((1, 1, 1, 0.85) if dark else (0, 0, 0, 0.75)))
         cr.select_font_face("Inter", SLANT, BOLD)
         cr.set_font_size(13)
@@ -880,7 +907,7 @@ class Wizard(Gtk.Window):
             ("S_SUM_LAYOUT", self.t(lay[self.c["layout"]])),
             ("S_SUM_WALL", self.motif_name(self.c["wall"]) if self.c["wall"] != "keep" else self.t("S_SUM_WALL_KEEP")),
             ("S_SUM_ACCENT", self.color_name(self.accent_key())),
-            ("S_SUM_BUTTONS", f"{self.c['buttons']} px"),
+            ("S_SUM_BUTTONS", f"{self.c['buttons']} px · " + self.t("S_SIDE_RIGHT_SHORT" if self.c["side"] == "right" else "S_SIDE_LEFT_SHORT")),
         ]
         for i, (k, v) in enumerate(rows):
             g.attach(label(self.t(k), "mw-sum-key", wrap=False), 0, i, 1, 1)
@@ -997,7 +1024,7 @@ class Wizard(Gtk.Window):
     def estimate_steps(self):
         if self.c["mode"] == "uninstall":
             return 12
-        n = 2
+        n = 3
         if self.c["layout"].startswith("menubar"):
             n += 1
         if self.c["layout"] in ("menubar-dock", "dock-only"):
@@ -1011,7 +1038,7 @@ class Wizard(Gtk.Window):
         with open(self.answers, "w") as f:
             f.write(f"LANG_SEL={q(self.lang)}\nMODE={q(self.c['mode'])}\nVARIANT={q(self.c['variant'])}\n"
                     f"LAYOUT={q(self.c['layout'])}\nWALL={q(self.c['wall'])}\nAKZ={q(self.c['accent'])}\n"
-                    f"BUTTONS={int(self.c['buttons'])}\nEXTRAS={q(':'.join(k for k, *_ in EXTRAS if k in self.c['extras']))}\n")
+                    f"BUTTONS={int(self.c['buttons'])}\nBTNSIDE={q(self.c['side'])}\nEXTRAS={q(':'.join(k for k, *_ in EXTRAS if k in self.c['extras']))}\n")
 
     def _reader(self):
         for line in self.proc.stdout:
