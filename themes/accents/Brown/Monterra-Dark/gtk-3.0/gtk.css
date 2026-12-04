@@ -4328,6 +4328,10 @@ headerbar button.titlebutton.maximize:backdrop, .titlebar button.titlebutton.max
 window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom):not(.popup), window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom):not(.popup) > decoration {
   border-radius: 10px; }
 
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom):not(.popup) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0; }
+
 .csd decoration {
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.6); }
 

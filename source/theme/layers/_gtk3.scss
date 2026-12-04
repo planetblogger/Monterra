@@ -75,6 +75,10 @@ headerbar, .titlebar {
 // Hier zeichnet GTK das ganze Fenster selbst – runde Ecken rundum.
 window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom):not(.popup) {
   &, > decoration { border-radius: 10px; }
+  // GTK 3 zeichnet den Fensterhintergrund erst UNTER der Titelleiste: dort nur die unteren
+  // Ecken runden (die oberen rundet die Titelleiste), sonst entsteht unter der Titelleiste
+  // eine zweite Rundung.
+  & { border-top-left-radius: 0; border-top-right-radius: 0; }
 }
 
 // Aktiv und inaktiv: gleiche Schattengröße, nur andere Stärke – sonst ändert GTK beim
