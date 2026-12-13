@@ -164,6 +164,20 @@ function untrack(win) {
 }
 
 function onCreated(display, win) {
+    // Wayland: das Programm meldet seine Kennung (app_id = wm-class) oft erst nach
+    // „window-created“ – dann darauf warten, statt das Fenster zu übergehen
+    if (keyOf(win) === null && win.get_window_type() === Meta.WindowType.NORMAL) {
+        let id = win.connect("notify::wm-class", () => {
+            if (keyOf(win) === null) return;
+            win.disconnect(id);
+            setup(win);
+        });
+        return;
+    }
+    setup(win);
+}
+
+function setup(win) {
     if (!eligible(win)) return;
     // Sofort anwenden, noch bevor das Fenster zum ersten Mal gezeichnet wird – so erscheint es
     // gleich an der gemerkten Stelle in der gemerkten Größe (vorher sprang es kurz danach dorthin).
@@ -190,13 +204,21 @@ function onCreated(display, win) {
         track(win);
     };
     let actor = win.get_compositor_private();
-    if (actor) {
+    if (actor && WAYLAND) {
+        // Wayland: Cinnamon platziert das Fenster nach dem ersten Bild noch einmal (wenn das
+        // Programm die erste Größe bestätigt) – die Korrektur bis dahin aktiv lassen und erst
+        // danach mitschreiben, sonst würde die Platzierung als neue Position gemerkt
+        let id = actor.connect("first-frame", () => { actor.disconnect(id); restoreNow(win); });
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => { check(); return GLib.SOURCE_REMOVE; });
+    } else if (actor) {
         let id = actor.connect("first-frame", () => { actor.disconnect(id); check(); });
         GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => { check(); return GLib.SOURCE_REMOVE; });
     } else {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { check(); return GLib.SOURCE_REMOVE; });
     }
 }
+
+const WAYLAND = (() => { try { return Meta.is_wayland_compositor(); } catch (e) { return false; } })();
 
 function init() {}
 

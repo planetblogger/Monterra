@@ -495,6 +495,11 @@ class MonterraMenuBar extends Applet.Applet {
     }
 
     _lock() {
+        // Cinnamon 6.8+ (Linux Mint 27): Bildschirmsperre ist Teil von Cinnamon – X11 und Wayland
+        if (Main.screensaverController && Main.screensaverController.lockScreen) {
+            Main.screensaverController.lockScreen(true);
+            return;
+        }
         const ss = new Gio.Settings({ schema_id: "org.cinnamon.desktop.screensaver" });
         if (haveCommand("cinnamon-screensaver-command")) {
             if (ss.get_boolean("ask-for-away-message")) Util.spawnCommandLine("cinnamon-screensaver-lock-dialog");
