@@ -2,7 +2,7 @@
 
 **A clean, elegant look for Linux Mint Cinnamon** – light and dark, with a dock, traffic-light window buttons, 13 accent colours, matching icons, cursors, wallpapers and more.
 
-Made for **Linux Mint 22.3 (Cinnamon 6.6)**, prepared for Mint 23 / Cinnamon 6.8.
+Made for **Linux Mint 22.3 and Linux Mint 27** (Cinnamon 6.6 and 6.8) – works in the **X11 and the Wayland session**.
 🇩🇪 Deutsche Anleitung: [README.de.md](README.de.md) · 🇪🇸 El instalador también habla español.
 
 ![Monterra – light and dark](previews/monterra.jpg)
@@ -26,7 +26,7 @@ The installer opens a Monterra-styled assistant with previews. Options: `bash se
 |---|---|
 | **Themes** | `Monterra` and `Monterra-Dark` for GTK 2/3/4, libadwaita and the Cinnamon desktop – built on Linux Mint's own Mint-Y, so every app and dialog keeps working |
 | **Accent colours** | 13 system colours, each as its own theme (`Monterra-Green`, `Monterra-Dark-Green` …), switchable any time in *System Settings → Themes* – desktop, folders, Firefox and Thunderbird follow automatically |
-| **Windows** | traffic-light buttons (size adjustable), rounded corners, soft shadows; optional: remember window size and position per app |
+| **Windows** | traffic-light buttons (size adjustable, left or right), rounded corners, soft shadows; optional: remember window size and position per app |
 | **Monterra Menu Bar** | top menu bar with logo menu (search, system settings, edit menu, sleep, restart, shut down, log out) and one drop-down per app category that opens on hover; right-click an app to add it to the dock or open its properties |
 | **Monterra Dock** | magnifying dock with running indicators, drag & drop, freely placeable separators, auto-hide |
 | **Icons & cursor** | squircle app icons, blue folders in 12 colours, Monterra cursor; *Icon Workshop* to design your own icons |
@@ -38,13 +38,14 @@ The installer opens a Monterra-styled assistant with previews. Options: `bash se
   <img src="previews/desktop-dark.png" width="49%" alt="Monterra dark">
 </p>
 
-![13 accent colours](previews/accent-colors.jpg)
-![Monterra Dock](previews/dock.jpg)
-![12 wallpapers in 4K](previews/wallpapers.jpg)
-![Matching icons](previews/icons.jpg)
+![13 accent colours and 12 wallpapers](previews/accent-colors-wallpapers.jpg)
+![Monterra Menu Bar and Dock](previews/menu-bar-dock.jpg)
+![Guided setup](previews/setup.jpg)
+![Icon Workshop](previews/icon-workshop.jpg)
 
 ## Tips
 
+- **Wayland:** choose “Cinnamon (Wayland)” on the login screen – theme, menu bar, dock and extensions work the same as under X11.
 - **4K screens:** set the monitor scaling to 200 % in *Display* settings, or run `gsettings set org.cinnamon.desktop.interface scaling-factor 2`.
 - **Update just the menu bar:** `bash tools/menubar.sh` · remove it: `bash tools/menubar.sh --remove`
 - **Update just the dock:** `bash tools/dock.sh`, then press Alt+F2, type `r`, Enter.

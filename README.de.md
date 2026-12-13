@@ -2,7 +2,7 @@
 
 > **English / Español:** Start `bash setup.sh` – the installer asks for your language first (Deutsch · English · Español). / El instalador pregunta primero el idioma.
 
-Monterra verwandelt Linux Mint 22.3 (Cinnamon 6.6, vorbereitet für Mint 23 / Cinnamon 6.8) in einen ruhigen, aufgeräumten Desktop mit Dock, Ampel-Fensterknöpfen und weichen Formen – in **Hell** und **Dunkel**. Vorschaubilder liegen im Ordner `previews/`.
+Monterra verwandelt Linux Mint 22.3 und Linux Mint 27 (Cinnamon 6.6 und 6.8, in der X11- und der Wayland-Sitzung) in einen ruhigen, aufgeräumten Desktop mit Dock, Ampel-Fensterknöpfen und weichen Formen – in **Hell** und **Dunkel**. Vorschaubilder liegen im Ordner `previews/`.
 
 ![Monterra – hell und dunkel](previews/monterra.jpg)
 
@@ -14,7 +14,7 @@ Im entpackten Ordner ein Terminal öffnen und starten (ohne `sudo`):
 bash setup.sh
 ```
 
-Der Installer fragt in kleinen Fenstern, was du möchtest, zeigt eine Zusammenfassung und richtet dann alles ein:
+Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt eine Zusammenfassung und richtet dann alles ein:
 
 | Frage | Auswahl |
 |---|---|
@@ -31,8 +31,8 @@ Der Installer fragt in kleinen Fenstern, was du möchtest, zeigt eine Zusammenfa
 
 ## Was enthalten ist
 
-- **Themes** „Monterra“ / „Monterra-Dark“: klare, helle bzw. tiefgraue Farben, runde Ecken, Ampel-Knöpfe links, Menüleiste oben – für GTK 2/3/4, Cinnamon und libadwaita
-- **Akzentfarbe** in 13 Systemfarben: färbt Knöpfe, Markierungen, Schalter, Fortschrittsbalken, Menüs und die Ordnersymbole. Gelb bekommt dunkle Schrift, helle Farben sind für gute Lesbarkeit leicht abgedunkelt. Jede Farbe ist ein eigenes Theme („Monterra-Gruen“, „Monterra-Dark-Gruen“ …; „Monterra“ und „Monterra-Dark“ sind Blau) und lässt sich jederzeit unter **Systemeinstellungen → Themen → Anwendungen** wechseln – Desktop, Fensterrahmen, Ordnerfarbe, Firefox und Thunderbird ziehen von selbst mit.
+- **Themes** „Monterra“ / „Monterra-Dark“: klare, helle bzw. tiefgraue Farben, runde Ecken, Ampel-Knöpfe links oder rechts, Menüleiste oben – für GTK 2/3/4, Cinnamon und libadwaita
+- **Akzentfarbe** in 13 Systemfarben: färbt Knöpfe, Markierungen, Schalter, Fortschrittsbalken, Menüs und die Ordnersymbole. Gelb bekommt dunkle Schrift, helle Farben sind für gute Lesbarkeit leicht abgedunkelt. Jede Farbe ist ein eigenes Theme („Monterra-Green“, „Monterra-Dark-Green“ …; „Monterra“ und „Monterra-Dark“ sind Blau) und lässt sich jederzeit unter **Systemeinstellungen → Themen → Anwendungen** wechseln – Desktop, Fensterrahmen, Ordnerfarbe, Firefox und Thunderbird ziehen von selbst mit.
 - **Fenster:** Ampel-Knöpfe (das Symbol erscheint beim Darüberfahren), abgerundete Ecken. Programme mit eigener Titelleiste (GTK 3/4) sind rundum rund; bei Fenstern mit Systemrahmen (z. B. Nemo) rundet Cinnamon die oberen Ecken – unten bleibt der Fensterinhalt eckig, das gibt Cinnamon so vor. Maximierte, angedockte und Vollbild-Fenster bleiben eckig. Optional gibt die Erweiterung „Monterra Fensterschatten“ auch Fenstern mit Systemrahmen die großen, weichen Schatten, die das Theme den übrigen Programmen gibt (im Installer vorab ausgeschaltet; ohne sie gelten Mints Standardschatten).
 - **Systemeinstellungen:** Die Symbole der Übersicht stehen in allen Gruppen sauber untereinander (kleiner Starter in `~/.local/bin`, Cinnamon selbst bleibt unverändert; wirksam nach der nächsten Anmeldung).
 - **Fenstergröße merken:** Cinnamon selbst merkt sich nicht, wie groß ein Fenster zuletzt war. Die Erweiterung „Monterra Fenstergröße“ speichert für jedes Programm Größe, Position und „maximiert“ und stellt sie beim nächsten Öffnen wieder her (Dialoge ausgenommen; ein zweites Fenster desselben Programms bekommt nur die Größe).
@@ -49,10 +49,10 @@ Der Installer fragt in kleinen Fenstern, was du möchtest, zeigt eine Zusammenfa
   <img src="previews/desktop-dark.png" width="49%" alt="Monterra dunkel">
 </p>
 
-![13 Akzentfarben](previews/accent-colors.jpg)
-![Monterra Dock](previews/dock.jpg)
-![12 Hintergründe in 4K](previews/wallpapers.jpg)
-![Passende Symbole](previews/icons.jpg)
+![13 Akzentfarben und 12 Hintergründe](previews/accent-colors-wallpapers.jpg)
+![Monterra Menüleiste und Dock](previews/menu-bar-dock.jpg)
+![Geführte Einrichtung](previews/setup.jpg)
+![Symbolwerkstatt](previews/icon-workshop.jpg)
 
 ## Ordnerübersicht
 
@@ -140,6 +140,7 @@ Ist ein Programm auf dem anderen Rechner noch nicht installiert, liegt sein Symb
 
 ## Tipps
 
+- **Wayland:** Auf dem Anmeldebildschirm „Cinnamon (Wayland)“ wählen – Theme, Menüleiste, Dock und Erweiterungen funktionieren wie unter X11.
 - **4K-Monitor:** Unter *Systemeinstellungen → Anzeige* den Monitor wählen und die Skalierung der Benutzeroberfläche auf **200 %** stellen – dann passt alles inklusive Fensterknöpfen. Ohne Skalierung die Fensterknöpfe auf etwa 22–28 px stellen und die Mauszeigergröße auf 48.
 - **Firefox und Thunderbird:** Der Look wirkt mit dem Theme „System-Theme – automatisch“ (Standard). Ein anderes Theme schaltet ihn ab.
 - **Akzentfarbe in GNOME-Programmen:** Neuere Programme mit libadwaita übernehmen die Akzentfarbe automatisch über Mints Desktop-Portal.
