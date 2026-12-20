@@ -2,6 +2,13 @@
 #  Monterra – Plymouth boot splash
 #  light = 0 : black background, white logo (default)
 #  light = 1 : light grey background, dark logo
+#
+#  The layout is computed in layout() and computed again whenever the screen
+#  changes size: at boot Plymouth often starts on the firmware's frame buffer
+#  (e.g. 1024x768) and switches to the real resolution (e.g. 3840x2160) once
+#  the graphics driver is loaded. A 4:3 frame buffer on a wide screen is
+#  stretched by the monitor, so the splash waits a moment for the real mode
+#  before it appears there.
 # =====================================================================
 light = 0;
 
@@ -18,53 +25,108 @@ if (light) {
 Window.SetBackgroundTopColor(bg_r, bg_g, bg_b);
 Window.SetBackgroundBottomColor(bg_r, bg_g, bg_b);
 
-sw = Window.GetWidth();
-sh = Window.GetHeight();
-sx = Window.GetX();
-sy = Window.GetY();
 mode = Plymouth.GetMode();
-font_px = Math.Int(Math.Max(14, sh / 60));
-font = "Sans " + Math.Int(font_px * 0.75);
-
-# ---------------------------------------------------------------- logo
-logo_src = Image("logo" + sfx + ".png");
-logo_h = Math.Int(Math.Max(72, sh * 0.105));
-logo_img = logo_src.Scale(logo_h, logo_h);
-logo = Sprite(logo_img);
-logo_cx = sx + sw / 2;
-logo_cy = sy + sh * 0.44;
-logo.SetX(logo_cx - logo_h / 2);
-logo.SetY(logo_cy - logo_h / 2);
-logo.SetZ(10);
-logo.SetOpacity(0);
-
-# ---------------------------------------------------------------- progress bar
-bar_w = Math.Int(Math.Max(160, sw * 0.13));
-bar_h = Math.Int(Math.Max(4, sh * 0.0042));
-bar_x = Math.Int(sx + sw / 2 - bar_w / 2);
-bar_y = Math.Int(logo_cy + logo_h / 2 + sh * 0.075);
-
-cap_track = Image("track-cap" + sfx + ".png").Scale(bar_h, bar_h);
-cap_fill  = Image("fill-cap" + sfx + ".png").Scale(bar_h, bar_h);
-mid_track = Image("track-mid" + sfx + ".png");
-mid_fill  = Image("fill-mid" + sfx + ".png");
-
-track_l = Sprite(cap_track); track_l.SetPosition(bar_x, bar_y, 1);
-track_r = Sprite(cap_track); track_r.SetPosition(bar_x + bar_w - bar_h, bar_y, 1);
-track_m = Sprite(mid_track.Scale(bar_w - bar_h, bar_h)); track_m.SetPosition(bar_x + bar_h / 2, bar_y, 1);
-
-fill_l = Sprite(cap_fill);  fill_l.SetPosition(bar_x, bar_y, 2);
-fill_r = Sprite(cap_fill);  fill_r.SetPosition(bar_x, bar_y, 2);
-fill_m = Sprite();          fill_m.SetPosition(bar_x + bar_h / 2, bar_y, 2);
-
 show_bar = 1;
 if (mode == "shutdown" || mode == "reboot") show_bar = 0;
+
+# ---------------------------------------------------------------- images (loaded once)
+logo_src   = Image("logo" + sfx + ".png");
+track_src  = Image("track-cap" + sfx + ".png");
+fillc_src  = Image("fill-cap" + sfx + ".png");
+mid_track  = Image("track-mid" + sfx + ".png");
+mid_fill   = Image("fill-mid" + sfx + ".png");
+field_src  = Image("field" + sfx + ".png");
+lock_src   = Image("lock" + sfx + ".png");
+bullet_src = Image("bullet" + sfx + ".png");
+
+# ---------------------------------------------------------------- sprites (created once)
+logo = Sprite();   logo.SetZ(10);
+track_l = Sprite(); track_r = Sprite(); track_m = Sprite();
+fill_l = Sprite();  fill_r = Sprite();  fill_m = Sprite();
+msg = Sprite();    msg.SetZ(20);
+field = Sprite();
+lock = Sprite();
+prompt = Sprite(); prompt.SetZ(31);
+entry = Sprite();  entry.SetZ(31);
+max_bullets = 22;
+i = 0;
+while (i < max_bullets) { bullet[i] = Sprite(); i++; }
+
+state = "normal";
+target = 0;
+shown = 0;
+t = 0;          # frames since start
+since = 0;      # frames since the last layout (fade-in restarts after a mode change)
+sw = 0; sh = 0; sx = 0; sy = 0;
+msg_text = "";
+prompt_text = "";
+entry_text = "";
+
+# ---------------------------------------------------------------- layout
+fun layout() {
+    global.sw = Window.GetWidth();
+    global.sh = Window.GetHeight();
+    global.sx = Window.GetX();
+    global.sy = Window.GetY();
+    global.font_px = Math.Int(Math.Max(14, sh / 60));
+    global.font = "Sans " + Math.Int(font_px * 0.75);
+
+    global.logo_h = Math.Int(Math.Max(72, sh * 0.105));
+    logo.SetImage(logo_src.Scale(logo_h, logo_h));
+    global.logo_cx = sx + sw / 2;
+    global.logo_cy = sy + sh * 0.44;
+    logo.SetX(Math.Int(logo_cx - logo_h / 2));
+    logo.SetY(Math.Int(logo_cy - logo_h / 2));
+
+    global.bar_w = Math.Int(Math.Max(160, sw * 0.13));
+    global.bar_h = Math.Int(Math.Max(4, sh * 0.0042));
+    global.bar_x = Math.Int(sx + sw / 2 - bar_w / 2);
+    global.bar_y = Math.Int(logo_cy + logo_h / 2 + sh * 0.075);
+    global.cap_track = track_src.Scale(bar_h, bar_h);
+    global.cap_fill = fillc_src.Scale(bar_h, bar_h);
+    track_l.SetImage(cap_track); track_l.SetPosition(bar_x, bar_y, 1);
+    track_r.SetImage(cap_track); track_r.SetPosition(bar_x + bar_w - bar_h, bar_y, 1);
+    track_m.SetImage(mid_track.Scale(bar_w - bar_h, bar_h)); track_m.SetPosition(bar_x + bar_h / 2, bar_y, 1);
+    fill_l.SetImage(cap_fill); fill_l.SetPosition(bar_x, bar_y, 2);
+    fill_r.SetImage(cap_fill); fill_r.SetPosition(bar_x, bar_y, 2);
+    fill_m.SetPosition(bar_x + bar_h / 2, bar_y, 2);
+
+    global.field_h = Math.Int(Math.Max(36, sh * 0.042));
+    global.field_w = Math.Int(field_h * field_src.GetWidth() / field_src.GetHeight());
+    global.field_x = sx + sw / 2 - field_w / 2;
+    global.field_y = bar_y - field_h / 2;
+    field.SetImage(field_src.Scale(field_w, field_h));
+    field.SetPosition(field_x, field_y, 30);
+    global.lock_sz = Math.Int(field_h * 0.46);
+    lock.SetImage(lock_src.Scale(lock_sz, lock_sz));
+    lock.SetPosition(field_x + field_h * 0.42, field_y + (field_h - lock_sz) / 2, 31);
+    global.bullet_sz = Math.Int(field_h * 0.2);
+    bimg = bullet_src.Scale(bullet_sz, bullet_sz);
+    i = 0;
+    while (i < max_bullets) {
+        bullet[i].SetImage(bimg);
+        bullet[i].SetPosition(field_x + field_h * 1.15 + i * bullet_sz * 1.8, field_y + (field_h - bullet_sz) / 2, 32);
+        i++;
+    }
+    # texts that are already on screen
+    if (msg_text != "") place_message(msg_text);
+    if (state != "normal") place_prompt(prompt_text);
+    if (state == "question") place_entry(entry_text);
+    global.since = 0;
+}
+
+# a 4:3 or 5:4 frame buffer on a wide 4K screen is the firmware's mode – wait up to
+# 3 seconds for the real resolution before showing anything (real 4:3 screens: after 3 s)
+fun ready() {
+    if (sw / sh > 1.4) return 1;
+    if (t > 150) return 1;
+    return 0;
+}
 
 fun set_bar_opacity(o) {
     track_l.SetOpacity(o); track_r.SetOpacity(o); track_m.SetOpacity(o);
     fill_l.SetOpacity(o);  fill_r.SetOpacity(o);  fill_m.SetOpacity(o);
 }
-set_bar_opacity(0);
 
 fun draw_progress(p) {
     if (p < 0) p = 0;
@@ -74,13 +136,20 @@ fun draw_progress(p) {
     if (len >= 1) {
         fill_m.SetImage(mid_fill.Scale(len, bar_h));
     } else {
-        fill_m.SetImage(Image("fill-mid" + sfx + ".png").Scale(1, 1));
+        fill_m.SetImage(mid_fill.Scale(1, 1));
         fill_m.SetOpacity(0);
     }
 }
 
-target = 0;
-shown = 0;
+layout();
+logo.SetOpacity(0);
+set_bar_opacity(0);
+msg.SetOpacity(0);
+field.SetOpacity(0);
+lock.SetOpacity(0);
+i = 0;
+while (i < max_bullets) { bullet[i].SetOpacity(0); i++; }
+
 fun boot_progress_cb(duration, progress) {
     global.target = progress;
 }
@@ -92,59 +161,44 @@ fun system_update_cb(progress) {
 Plymouth.SetSystemUpdateFunction(system_update_cb);
 
 # ---------------------------------------------------------------- messages
-msg = Sprite();
-msg.SetZ(20);
-fun message_cb(text) {
+fun place_message(text) {
     img = Image.Text(text, tx_r, tx_g, tx_b, 0.75, font);
     msg.SetImage(img);
-    msg.SetOpacity(1);
     msg.SetX(sx + sw / 2 - img.GetWidth() / 2);
     msg.SetY(sy + sh * 0.86);
+}
+
+fun message_cb(text) {
+    global.msg_text = text;
+    place_message(text);
+    msg.SetOpacity(1);
 }
 Plymouth.SetDisplayMessageFunction(message_cb);
 
 fun hide_message_cb(text) {
+    global.msg_text = "";
     msg.SetOpacity(0);
 }
 Plymouth.SetHideMessageFunction(hide_message_cb);
 
 # ---------------------------------------------------------------- password / question
-state = "normal";
-field_src = Image("field" + sfx + ".png");
-field_h = Math.Int(Math.Max(36, sh * 0.042));
-field_w = Math.Int(field_h * field_src.GetWidth() / field_src.GetHeight());
-field = Sprite(field_src.Scale(field_w, field_h));
-field_x = sx + sw / 2 - field_w / 2;
-field_y = bar_y - field_h / 2;
-field.SetPosition(field_x, field_y, 30);
-field.SetOpacity(0);
-
-lock_sz = Math.Int(field_h * 0.46);
-lock = Sprite(Image("lock" + sfx + ".png").Scale(lock_sz, lock_sz));
-lock.SetPosition(field_x + field_h * 0.42, field_y + (field_h - lock_sz) / 2, 31);
-lock.SetOpacity(0);
-
-prompt = Sprite();
-prompt.SetZ(31);
-entry = Sprite();
-entry.SetZ(31);
-
-bullet_sz = Math.Int(field_h * 0.2);
-bullet_img = Image("bullet" + sfx + ".png").Scale(bullet_sz, bullet_sz);
-max_bullets = 22;
-i = 0;
-while (i < max_bullets) {
-    bullet[i] = Sprite(bullet_img);
-    bullet[i].SetPosition(field_x + field_h * 1.15 + i * bullet_sz * 1.8, field_y + (field_h - bullet_sz) / 2, 32);
-    bullet[i].SetOpacity(0);
-    i++;
-}
-
-fun show_prompt(text) {
+fun place_prompt(text) {
     img = Image.Text(text, tx_r, tx_g, tx_b, 0.85, font);
     prompt.SetImage(img);
     prompt.SetX(sx + sw / 2 - img.GetWidth() / 2);
     prompt.SetY(field_y - img.GetHeight() - field_h * 0.45);
+}
+
+fun place_entry(text) {
+    img = Image.Text(text, tx_r, tx_g, tx_b, 1, font);
+    entry.SetImage(img);
+    entry.SetX(field_x + field_h * 1.15);
+    entry.SetY(field_y + (field_h - img.GetHeight()) / 2);
+}
+
+fun show_prompt(text) {
+    global.prompt_text = text;
+    place_prompt(text);
     prompt.SetOpacity(1);
     field.SetOpacity(1);
     lock.SetOpacity(1);
@@ -178,10 +232,8 @@ fun display_question_cb(text, answer) {
     show_prompt(text);
     i = 0;
     while (i < max_bullets) { bullet[i].SetOpacity(0); i++; }
-    img = Image.Text(answer, tx_r, tx_g, tx_b, 1, font);
-    entry.SetImage(img);
-    entry.SetX(field_x + field_h * 1.15);
-    entry.SetY(field_y + (field_h - img.GetHeight()) / 2);
+    global.entry_text = answer;
+    place_entry(answer);
     entry.SetOpacity(1);
 }
 Plymouth.SetDisplayQuestionFunction(display_question_cb);
@@ -193,16 +245,23 @@ fun display_normal_cb() {
 Plymouth.SetDisplayNormalFunction(display_normal_cb);
 
 # ---------------------------------------------------------------- animation
-t = 0;
 fun refresh_cb() {
     global.t++;
-    # fade the logo in during the first ~0.6 s
-    o = t / 30;
+    if (Window.GetWidth() != sw || Window.GetHeight() != sh || Window.GetX() != sx || Window.GetY() != sy)
+        layout();                                  # resolution changed (frame buffer → graphics driver)
+    global.since++;
+    if (!ready()) {
+        logo.SetOpacity(0);
+        set_bar_opacity(0);
+        return;
+    }
+    # fade the logo in during ~0.6 s
+    o = since / 30;
     if (o > 1) o = 1;
     logo.SetOpacity(o);
 
     if (show_bar && state == "normal") {
-        bo = (t - 20) / 30;
+        bo = (since - 20) / 30;
         if (bo < 0) bo = 0;
         if (bo > 1) bo = 1;
         set_bar_opacity(bo);

@@ -26,10 +26,10 @@ The installer opens a Monterra-styled assistant with previews. Options: `bash se
 |---|---|
 | **Themes** | `Monterra` and `Monterra-Dark` for GTK 2/3/4, libadwaita and the Cinnamon desktop – built on Linux Mint's own Mint-Y, so every app and dialog keeps working |
 | **Accent colours** | 13 system colours, each as its own theme (`Monterra-Green`, `Monterra-Dark-Green` …), switchable any time in *System Settings → Themes* – desktop, folders, Firefox and Thunderbird follow automatically |
-| **Windows** | traffic-light buttons (size adjustable, left or right), rounded corners, soft shadows; optional: remember window size and position per app |
-| **Monterra Menu Bar** | top menu bar with logo menu (search, system settings, edit menu, sleep, restart, shut down, log out) and one drop-down per app category that opens on hover; right-click an app to add it to the dock or open its properties |
+| **Windows** | traffic-light buttons (size adjustable, left or right – also in GTK 4/libadwaita and Flatpak apps), rounded corners, soft shadows; optional: remember window size and position per app |
+| **Monterra Menu Bar** | top menu bar with logo menu (search, system settings, edit menu, sleep, restart, shut down, log out) and one drop-down per app category that opens on hover; the Super key shows an app search in the middle of the screen with the desktop blurred and shaded behind it; right-click an app to add it to the dock or open its properties |
 | **Monterra Dock** | magnifying dock with running indicators, drag & drop, freely placeable separators, auto-hide |
-| **Icons & cursor** | squircle app icons, blue folders in 12 colours, Monterra cursor; *Icon Workshop* to design your own icons |
+| **Icons & cursor** | squircle app icons, blue folders in 12 colours, Monterra cursor; *Icon Workshop* to design your own icons, web apps included, with an overview to reassign or delete them |
 | **Wallpapers** | 6 abstract 4K motifs (Sky, Desert, Mars, Jungle, Silk, Blossom), each light and dark |
 | **More** | notifications, Alt+Tab switcher, lock screen, login screen, boot splash, Firefox and Thunderbird looks |
 
@@ -40,6 +40,7 @@ The installer opens a Monterra-styled assistant with previews. Options: `bash se
 
 ![13 accent colours and 12 wallpapers](previews/accent-colors-wallpapers.jpg)
 ![Monterra Menu Bar and Dock](previews/menu-bar-dock.jpg)
+![App search in the middle of the screen](previews/app-search.jpg)
 ![Guided setup](previews/setup.jpg)
 ![Icon Workshop](previews/icon-workshop.jpg)
 

@@ -8,6 +8,9 @@ Generic glyphs come from Phosphor Icons (MIT, third_party/phosphor-symbolic); vo
 cellular and battery indicators are drawn here so their level steps look consistent.
 Every icon is written as <name>-symbolic.svg and xsi-<name>-symbolic.svg (Cinnamon ≥ 6 uses xsi-).
 """
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from flatten_svg import flatten  # noqa: E402
 import math
 import re
 import shutil
@@ -285,6 +288,8 @@ def build(theme_dir):
     out.mkdir(parents=True)
     table = build_table()
     for name, content in table.items():
+        (out / f"{name}-symbolic.svg").write_text(content)
+        content = flatten(out / f"{name}-symbolic.svg")    # GTK 4.20+ draws symbolic icons itself: flat paths only
         (out / f"{name}-symbolic.svg").write_text(content)
         (out / f"xsi-{name}-symbolic.svg").write_text(content)
     idx = Path(theme_dir) / "index.theme"

@@ -31,7 +31,7 @@ Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt ein
 
 ## Was enthalten ist
 
-- **Themes** „Monterra“ / „Monterra-Dark“: klare, helle bzw. tiefgraue Farben, runde Ecken, Ampel-Knöpfe links oder rechts, Menüleiste oben – für GTK 2/3/4, Cinnamon und libadwaita
+- **Themes** „Monterra“ / „Monterra-Dark“: klare, helle bzw. tiefgraue Farben, runde Ecken, Ampel-Knöpfe links oder rechts (auch in GTK-4-/libadwaita- und Flatpak-Programmen wie Celluloid oder Dialect), Menüleiste oben – für GTK 2/3/4, Cinnamon und libadwaita
 - **Akzentfarbe** in 13 Systemfarben: färbt Knöpfe, Markierungen, Schalter, Fortschrittsbalken, Menüs und die Ordnersymbole. Gelb bekommt dunkle Schrift, helle Farben sind für gute Lesbarkeit leicht abgedunkelt. Jede Farbe ist ein eigenes Theme („Monterra-Green“, „Monterra-Dark-Green“ …; „Monterra“ und „Monterra-Dark“ sind Blau) und lässt sich jederzeit unter **Systemeinstellungen → Themen → Anwendungen** wechseln – Desktop, Fensterrahmen, Ordnerfarbe, Firefox und Thunderbird ziehen von selbst mit.
 - **Fenster:** Ampel-Knöpfe (das Symbol erscheint beim Darüberfahren), abgerundete Ecken. Programme mit eigener Titelleiste (GTK 3/4) sind rundum rund; bei Fenstern mit Systemrahmen (z. B. Nemo) rundet Cinnamon die oberen Ecken – unten bleibt der Fensterinhalt eckig, das gibt Cinnamon so vor. Maximierte, angedockte und Vollbild-Fenster bleiben eckig. Optional gibt die Erweiterung „Monterra Fensterschatten“ auch Fenstern mit Systemrahmen die großen, weichen Schatten, die das Theme den übrigen Programmen gibt (im Installer vorab ausgeschaltet; ohne sie gelten Mints Standardschatten).
 - **Systemeinstellungen:** Die Symbole der Übersicht stehen in allen Gruppen sauber untereinander (kleiner Starter in `~/.local/bin`, Cinnamon selbst bleibt unverändert; wirksam nach der nächsten Anmeldung).
@@ -39,7 +39,7 @@ Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt ein
 - **Mitteilungen** als schwebende, abgerundete Karten; **Fensterwechsler (Alt+Tab)** als Reihe großer Symbole auf Milchglas, nur das gewählte Programm zeigt seinen Namen
 - **Sperrbildschirm:** große Uhr mit Datum, rundes Passwortfeld und runde Knöpfe auf Milchglas
 - **Symbole** „Monterra“: blaue Ordner, Squircle-Programmsymbole, Systemeinstellungen- und Menüleisten-Symbole, 12 Ordnerfarben; **Mauszeiger** „Monterra-Cursor“
-- **Monterra Menüleiste**: Leiste oben mit Logo-Menü (Suche, Über diesen Computer, Systemeinstellungen, Menü bearbeiten, Bereitschaft, Neu starten, Ausschalten, Abmelden) und je App-Kategorie einem Aufklappmenü, das beim Darüberfahren öffnet; die Super-Taste öffnet die Suche. Rechtsklick auf eine App → „Dem Dock hinzufügen“ oder „Eigenschaften“. Kategorien ändern, anlegen und löschen: Logo-Menü → „Menü bearbeiten …“.
+- **Monterra Menüleiste**: Leiste oben mit Logo-Menü (Suche, Über diesen Computer, Systemeinstellungen, Menü bearbeiten, Bereitschaft, Neu starten, Ausschalten, Abmelden) und je App-Kategorie einem Aufklappmenü, das beim Darüberfahren öffnet; die Super-Taste blendet eine App-Suche in der Bildschirmmitte ein, dahinter wird der Schreibtisch unscharf und abgedunkelt (Pfeiltasten wählen, Eingabe startet, Esc schließt; abschaltbar in den Einstellungen der Menüleiste). Rechtsklick auf eine App → „Dem Dock hinzufügen“ oder „Eigenschaften“. Kategorien ändern, anlegen und löschen: Logo-Menü → „Menü bearbeiten …“.
 - **Monterra Dock**: schlankes Dock als Cinnamon-Erweiterung – flüssige Vergrößerung, Drag-and-Drop (auch aus dem Menü), frei platzierbare Trenner, Papierkorb, automatisches Ausblenden. **Trenner:** Rechtsklick auf ein angeheftetes Programm → „Trenner links/rechts einfügen“; verschieben per Drag-and-Drop; entfernen per Rechtsklick auf den Trenner.
 - **Hintergründe in 4K**, abstrakt und ruhig, je hell und dunkel: **Himmel** (Blau, Indigo), **Wüste** (Orange, Gelb), **Mars** (Rot, Braun), **Dschungel** (Grün, Petrol, Cyan), **Seidentuch** (Grau, Graphit), **Blüte** (Lila, Pink)
 - **Boot-Splash**, **Anmeldebildschirm** (zeigt den gewählten Hintergrund weichgezeichnet), **Firefox-Look** (schlicht, mit Ampel-Knöpfen), **Thunderbird-Look** (ruhige Grautöne, Seitenleiste), **Programm- und Web-App-Symbole** im einheitlichen Monterra-Stil
@@ -51,6 +51,7 @@ Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt ein
 
 ![13 Akzentfarben und 12 Hintergründe](previews/accent-colors-wallpapers.jpg)
 ![Monterra Menüleiste und Dock](previews/menu-bar-dock.jpg)
+![App-Suche in der Bildschirmmitte](previews/app-search.jpg)
 ![Geführte Einrichtung](previews/setup.jpg)
 ![Symbolwerkstatt](previews/icon-workshop.jpg)
 
@@ -129,6 +130,8 @@ Ein kleines Programm (im Menü unter **Grafik → Symbolwerkstatt**), das Symbol
 - **Aus Bild:** eine Vorlage laden (PNG, JPG, SVG …) – daraus wird automatisch eine weiße Silhouette. „Erkennung“, „Schwelle“ und „Umkehren“ helfen bei schwierigen Bildern.
 - **Farbe** aus den 13 Systemfarben oder frei wählen, **Symbolgröße** per Regler. Die Vorschau zeigt alle Größen auf hellem und dunklem Grund.
 - **Speichern** als PNG (512 × 512) oder SVG – oder mit **„Für Programm verwenden …“** direkt einem installierten Programm zuweisen. So gestaltete Symbole werden von der Automatik und von `app_icons.py` nie überschrieben; `app_icons.py restore` setzt alles zurück.
+- **Web-Apps** (aus Mints „Web-Apps“-Verwaltung) bekommen ebenso eigene Symbole – auch im Panel, im Dock und bei Alt+Tab. In der Programmauswahl sind sie als „Web-App“ markiert; die Suche nach „web“ zeigt alle. Die Monterra-Automatik für Web-App-Symbole lässt selbst gestaltete Symbole in Ruhe.
+- **Meine Symbole** (Knopf oben links): Übersicht aller selbst erstellten und importierten Symbole mit dem Programm, dem sie gehören. Dort lässt sich eine **Zuordnung entfernen** (das Programm bekommt sein bisheriges Symbol zurück, dein Symbol bleibt erhalten), ein freies Symbol einem Programm **zuordnen** oder ein Symbol **löschen**. Direkt öffnen: `python3 tools/icon_workshop.py --overview`.
 
 ### Eigene Symbole auf andere Rechner mitnehmen
 

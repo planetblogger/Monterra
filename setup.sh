@@ -325,6 +325,7 @@ if [ "$MODE" = "uninstall" ]; then
       step "$S_UN_LOGIN" sudo bash "$HERE/tools/login-screen.sh" --remove
   fi
   step "$S_UN_RESTORE" bash "$HERE/tools/setup.sh" --restore
+  [ -f "$HERE/tools/gtk4_apps.py" ] && step "$S_UN_GTK4" python3 "$HERE/tools/gtk4_apps.py" remove
   [ "$SUDO_OK" = 1 ] && [ -f /usr/share/cinnamon-background-properties/monterra.xml ] && \
     step "$S_UN_WALLPAPERS" sudo bash "$HERE/tools/wallpapers.sh" --remove
   pkill -f "monterra/(accent|akzent)-sync[.]sh" 2>/dev/null   # Abgleich beenden (eigener Aufruf, damit pkill den Schritt nicht selbst trifft)

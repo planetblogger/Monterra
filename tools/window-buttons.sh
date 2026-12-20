@@ -35,6 +35,8 @@ if [ ${#DIRS[@]} -eq 0 ]; then
   echo "Monterra-Theme ist nicht installiert."; exit 1
 fi
 "$PY" "$HERE/buttons.py" "$SIZE" "${DIRS[@]}" >/dev/null || exit 1
+# GTK-4-/libadwaita- und Flatpak-Programme (Celluloid, Dialect …) bekommen dieselben Knöpfe
+[ -f "$HERE/gtk4_apps.py" ] && "$PY" "$HERE/gtk4_apps.py" apply "$SIZE" >/dev/null 2>&1
 mkdir -p "$(dirname "$CONF")"
 echo "$SIZE" > "$CONF"
 

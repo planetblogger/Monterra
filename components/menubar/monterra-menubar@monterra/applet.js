@@ -23,6 +23,7 @@ function _(str) {
 const SYSTEM_CATEGORIES = ["administration", "preferences"];
 
 const SEARCH_LIMIT = 10;
+const CENTER_LIMIT = 8;
 
 // ---------------------------------------------------------------- helpers
 
@@ -139,6 +140,282 @@ class BarMenu extends PopupMenu.PopupMenu {
     }
 }
 
+// ---------------------------------------------------------------- app search in the middle of the screen
+
+// apps whose name, keywords or description match the query, best matches first
+function findApps(apps, query) {
+    const q = decomp(query.trim());
+    if (!q) return [];
+    const hits = [];
+    for (const app of apps) {
+        const name = decomp(app.get_name());
+        let score = -1;
+        if (name.startsWith(q)) score = 0;
+        else if (name.split(/[\s\-_.]+/).some(w => w.startsWith(q))) score = 1;
+        else if (name.includes(q)) score = 2;
+        else if (q.length < 3) score = -1;     // short input: names only
+        else if (decomp(app.get_keywords ? app.get_keywords() : "").includes(q)) score = 3;
+        else if (decomp(app.get_description()).includes(q)) score = 4;
+        if (score >= 0) hits.push([score, app]);
+    }
+    hits.sort((a, b) => a[0] - b[0] || a[1].get_name().localeCompare(b[1].get_name()));
+    return hits.map(h => h[1]);
+}
+
+// one direction of a gaussian blur (two of them = full blur);
+// 25 samples, every second pixel, the step is built into the shader
+function blurEffect(dx, dy) {
+    const sigma = 6.5, taps = 12;
+    const w = [];
+    let total = 1;
+    for (let i = 1; i <= taps; i++) { w.push(Math.exp(-(i * i) / (2 * sigma * sigma))); total += 2 * w[i - 1]; }
+    const f = v => v.toFixed(7);
+    let src = "uniform sampler2D tex;\nvoid main() {\n" +
+              "  vec2 uv = cogl_tex_coord_in[0].xy;\n" +
+              `  vec2 st = vec2(${f(dx)}, ${f(dy)});\n` +
+              `  vec4 sum = texture2D(tex, uv) * ${f(1 / total)};\n`;
+    for (let i = 1; i <= taps; i++) {
+        const o = (i * 2).toFixed(1);
+        src += `  sum += (texture2D(tex, uv + st * ${o}) + texture2D(tex, uv - st * ${o})) * ${f(w[i - 1] / total)};\n`;
+    }
+    src += "  cogl_color_out = sum * cogl_color_in;\n}\n";
+    const effect = new Clutter.ShaderEffect({ shader_type: Clutter.ShaderType.FRAGMENT_SHADER });
+    effect.set_shader_source(src);
+    effect.set_uniform_value("tex", 0);
+    return effect;
+}
+
+class CenterSearch {
+    constructor(applet) {
+        this._applet = applet;
+        this._actor = null;
+        this._rows = [];
+        this._sel = 0;
+    }
+
+    get isOpen() { return this._actor !== null; }
+
+    toggle() {
+        if (this.isOpen) this.close(); else this.open();
+    }
+
+    open() {
+        if (this.isOpen) return;
+        const dark = this._applet._isDark();
+        const scale = global.ui_scale || 1;
+        const mon = Main.layoutManager.currentMonitor || Main.layoutManager.primaryMonitor;
+        this._dark = dark;
+        this._accentColor = null;
+
+        const actor = new St.Widget({
+            reactive: true, x: 0, y: 0,
+            width: global.screen_width, height: global.screen_height,
+            opacity: 0,
+        });
+        this._actor = actor;
+
+        // blurred picture of the desktop (windows, panels, dock) on every monitor
+        // (the window group itself paints nothing in a clone, so its children are cloned one by one)
+        const sources = [];
+        for (const c of Main.uiGroup.get_children()) {
+            if (!c.visible) continue;
+            if (c === global.window_group) sources.push(...c.get_children().filter(w => w.visible));
+            else if (c.get_width() > 0) sources.push(c);
+        }
+        for (const m of Main.layoutManager.monitors) {
+            const area = new Clutter.Actor({ x: m.x, y: m.y, width: m.width, height: m.height, clip_to_allocation: true });
+            const inner = new Clutter.Actor({ width: m.width, height: m.height });
+            for (const src of sources) {
+                const [sx, sy] = src.get_position();
+                inner.add_child(new Clutter.Clone({ source: src, x: sx - m.x, y: sy - m.y }));
+            }
+            area.add_child(inner);
+            try {
+                const px = 1.6 * scale;
+                inner.add_effect(blurEffect(px / m.width, 0));
+                area.add_effect(blurEffect(0, px / m.height));
+            } catch (e) {
+                global.logError("Monterra Menu Bar: blur not available: " + e);
+            }
+            actor.add_child(area);
+        }
+        // shade
+        actor.add_child(new St.Widget({
+            x: 0, y: 0, width: global.screen_width, height: global.screen_height,
+            style: `background-color: ${dark ? "rgba(0,0,0,0.42)" : "rgba(0,0,0,0.26)"};`,
+        }));
+
+        // the search bar
+        const width = Math.round(Math.min(680 * scale, mon.width * 0.8));
+        const fg = dark ? "#f2f2f4" : "#1d1d22";
+        const box = new St.BoxLayout({
+            vertical: true,
+            style_class: "popup-menu-content",
+            style: `width: ${Math.round(width / scale)}px; padding: 10px; border-radius: 16px; ` +
+                   `background-color: ${dark ? "rgba(38,38,42,0.94)" : "rgba(250,250,252,0.95)"}; ` +
+                   `border: 1px solid ${dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.10)"}; ` +
+                   `box-shadow: 0 12px 48px rgba(0,0,0,0.40);`,
+        });
+        this._box = box;
+        const row = new St.BoxLayout({ style: "spacing: 12px; padding: 4px 8px;" });
+        row.add_child(new St.Icon({
+            icon_name: "edit-find-symbolic", icon_type: St.IconType.SYMBOLIC, icon_size: 22,
+            y_align: Clutter.ActorAlign.CENTER, style: `color: ${dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.45)"};`,
+        }));
+        // own hint label: St only shows the hint text while the entry has no focus
+        const field = new St.Widget({ layout_manager: new Clutter.BinLayout(), x_expand: true });
+        const hint = new St.Label({
+            text: _("Search apps…"), x_expand: true, x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.CENTER,
+            style: `font-size: 17pt; color: ${dark ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.36)"};`,
+        });
+        this._entry = new St.Entry({
+            can_focus: true, x_expand: true,
+            style: `font-size: 17pt; color: ${fg}; caret-color: ${fg}; background: none; ` +
+                   `border: none; box-shadow: none; padding: 4px 0; selected-color: ${fg};`,
+        });
+        field.add_child(hint);
+        field.add_child(this._entry);
+        row.add_child(field);
+        this._hint = hint;
+        box.add_child(row);
+        this._list = new St.BoxLayout({ vertical: true, style: "spacing: 2px; padding-top: 6px;" });
+        this._list.hide();
+        box.add_child(this._list);
+        actor.add_child(box);
+        // centred horizontally; the bar stays in place while the results grow downwards
+        box.set_position(Math.round(mon.x + (mon.width - width) / 2), Math.round(mon.y + mon.height * 0.34));
+
+        Main.uiGroup.add_child(actor);
+        Main.uiGroup.set_child_above_sibling(actor, null);
+        if (!Main.pushModal(actor, undefined, undefined, Cinnamon.ActionMode.POPUP)) {
+            actor.destroy(); this._actor = null; return;
+        }
+        this._entry.grab_key_focus();
+        this._entry.clutter_text.connect("text-changed", () => this._update());
+        this._entry.clutter_text.connect("key-press-event", (a, ev) => this._onKey(ev));
+        actor.connect("button-press-event", (a, ev) => {
+            const [x, y] = ev.get_coords();
+            if (!this._applet._contains(box, x, y)) { this.close(); return Clutter.EVENT_STOP; }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        actor.ease({ opacity: 255, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+    }
+
+    close(then) {
+        if (!this.isOpen) return;
+        const actor = this._actor;
+        this._actor = null;
+        this._rows = [];
+        Main.popModal(actor);
+        actor.ease({
+            opacity: 0, duration: 120, mode: Clutter.AnimationMode.EASE_IN_QUAD,
+            onComplete: () => actor.destroy(),
+        });
+        if (then) then();
+    }
+
+    _update() {
+        const apps = findApps(this._applet._allApps || [], this._entry.get_text()).slice(0, CENTER_LIMIT);
+        this._list.destroy_all_children();
+        this._rows = [];
+        this._sel = 0;
+        const dark = this._dark;
+        const q = this._entry.get_text().trim();
+        this._hint.visible = this._entry.get_text() === "";
+        if (!q) { this._list.hide(); return; }
+        this._list.show();
+        this._list.add_child(new St.Widget({
+            style: `height: 1px; margin: 0 6px 4px 6px; background-color: ${dark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)"};`,
+        }));
+        if (apps.length === 0) {
+            this._list.add_child(new St.Label({
+                text: _("No apps found"),
+                style: `padding: 10px 14px; color: ${dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)"};`,
+            }));
+            return;
+        }
+        for (const app of apps) {
+            const btn = new St.Button({ reactive: true, can_focus: false, x_expand: true, x_fill: true });
+            const line = new St.BoxLayout({ style: "spacing: 12px;", x_expand: true });
+            line.add_child(app.create_icon_texture(32));
+            const text = new St.BoxLayout({ vertical: true, y_align: Clutter.ActorAlign.CENTER, x_expand: true });
+            const name = new St.Label({ text: app.get_name() });
+            const desc = app.get_description();
+            text.add_child(name);
+            let sub = null;
+            if (desc) {
+                sub = new St.Label({ text: desc });
+                sub.clutter_text.ellipsize = 3;   // Pango.EllipsizeMode.END
+                text.add_child(sub);
+            }
+            line.add_child(text);
+            btn.set_child(line);
+            const r = { btn, name, sub, app };
+            btn.connect("clicked", () => this._launch(app));
+            btn.connect("enter-event", () => { this._select(this._rows.indexOf(r)); });
+            this._rows.push(r);
+            this._list.add_child(btn);
+        }
+        this._select(0);
+    }
+
+    _select(i) {
+        if (i < 0 || i >= this._rows.length) return;
+        this._sel = i;
+        const dark = this._dark;
+        this._rows.forEach((r, k) => {
+            const on = k === i;
+            r.btn.set_style(`padding: 6px 10px; border-radius: 9px; ` +
+                            (on ? "background-color: " + this._accent() + ";" : "background-color: transparent;"));
+            const fg = on ? "#ffffff" : (dark ? "#f2f2f4" : "#1d1d22");
+            r.name.set_style(`font-weight: bold; color: ${fg};`);
+            if (r.sub) r.sub.set_style(`font-size: 9pt; color: ${on ? "rgba(255,255,255,0.82)" : (dark ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.5)")};`);
+        });
+    }
+
+    // accent colour of the active theme (colour of a selected menu entry)
+    _accent() {
+        if (this._accentColor) return this._accentColor;
+        let color = "#3584e4";
+        try {
+            const probe = new St.Widget({ style_class: "popup-menu-item" });
+            probe.add_style_pseudo_class("active");
+            this._box.add_child(probe);
+            const c = probe.get_theme_node().get_background_color();
+            if (c.alpha > 200) color = `rgb(${c.red},${c.green},${c.blue})`;
+            probe.destroy();
+        } catch (e) { /* default colour */ }
+        this._accentColor = color;
+        return color;
+    }
+
+    _launch(app) {
+        this.close(() => app.open_new_window(-1));
+    }
+
+    _onKey(ev) {
+        const sym = ev.get_key_symbol();
+        switch (sym) {
+        case Clutter.KEY_Escape:
+            if (this._entry.get_text()) this._entry.set_text(""); else this.close();
+            return Clutter.EVENT_STOP;
+        case Clutter.KEY_Super_L: case Clutter.KEY_Super_R:
+            this.close();
+            return Clutter.EVENT_STOP;
+        case Clutter.KEY_Down: case Clutter.KEY_Tab:
+            this._select((this._sel + 1) % Math.max(1, this._rows.length));
+            return Clutter.EVENT_STOP;
+        case Clutter.KEY_Up: case Clutter.KEY_ISO_Left_Tab:
+            this._select((this._sel - 1 + this._rows.length) % Math.max(1, this._rows.length));
+            return Clutter.EVENT_STOP;
+        case Clutter.KEY_Return: case Clutter.KEY_KP_Enter:
+            if (this._rows[this._sel]) this._launch(this._rows[this._sel].app);
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+}
+
 // ---------------------------------------------------------------- applet
 
 class MonterraMenuBar extends Applet.Applet {
@@ -160,6 +437,8 @@ class MonterraMenuBar extends Applet.Applet {
         this.settings.bind("show-icons", "showIcons", () => this._queueRebuild());
         this.settings.bind("show-search", "showSearch", () => this._queueRebuild());
         this.settings.bind("overlay-key", "overlayKey", () => this._updateKeybinding());
+        this.settings.bind("center-search", "centerSearch");
+        this._center = new CenterSearch(this);
 
         this.menuManager = new PopupMenu.PopupMenuManager(this);
         this._session = new GnomeSession.SessionManager();
@@ -515,23 +794,13 @@ class MonterraMenuBar extends Applet.Applet {
         this._results.removeAll();
         this._systemSection.actor.visible = q.length === 0;
         if (!q) return;
-        const hits = [];
-        for (const app of this._allApps) {
-            const name = decomp(app.get_name());
-            let score = -1;
-            if (name.startsWith(q)) score = 0;
-            else if (name.includes(q)) score = 1;
-            else if (decomp(app.get_keywords ? app.get_keywords() : "").includes(q)) score = 2;
-            else if (decomp(app.get_description()).includes(q)) score = 3;
-            if (score >= 0) hits.push([score, app]);
-        }
-        hits.sort((a, b) => a[0] - b[0] || a[1].get_name().localeCompare(b[1].get_name()));
+        const hits = findApps(this._allApps, q);
         if (hits.length === 0) {
             const none = new PopupMenu.PopupMenuItem(_("No apps found"), { reactive: false });
             this._results.addMenuItem(none);
             return;
         }
-        for (const [, app] of hits.slice(0, SEARCH_LIMIT))
+        for (const app of hits.slice(0, SEARCH_LIMIT))
             this._results.addMenuItem(new AppMenuItem(app, 20, this, this._results));
     }
 
@@ -596,6 +865,11 @@ class MonterraMenuBar extends Applet.Applet {
 
     _updateKeybinding() {
         Main.keybindingManager.addHotKey("overlay-key-" + this.instance_id, this.overlayKey, () => {
+            if (this.centerSearch) {
+                this._closeAll();
+                this._center.toggle();
+                return;
+            }
             if (!this._logoMenu) return;
             if (this._logoMenu.isOpen) { this._logoMenu.close(true); return; }
             this._closeAll();
@@ -620,6 +894,7 @@ class MonterraMenuBar extends Applet.Applet {
 
     on_applet_removed_from_panel() {
         Main.keybindingManager.removeHotKey("overlay-key-" + this.instance_id);
+        if (this._center) this._center.close();
         this._cancelHover();
         this._stopWatch();
         if (this._rebuildId) GLib.source_remove(this._rebuildId);

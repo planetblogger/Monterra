@@ -72,6 +72,36 @@ TR = {
     "Eigene Programmsymbole exportieren …": ("Export my app icons …", "Exportar mis iconos de aplicaciones …"),
     "Eigene Programmsymbole importieren …": ("Import my app icons …", "Importar mis iconos de aplicaciones …"),
     "Für Programm verwenden …": ("Use for app …", "Usar para una aplicación …"),
+    "Meine Symbole": ("My icons", "Mis iconos"),
+    "Web-App": ("Web app", "Aplicación web"),
+    "Alle selbst erstellten und importierten Symbole": ("All icons you made or imported", "Todos los iconos creados o importados"),
+    "Selbst erstellte und importierte Programmsymbole": ("App icons you made or imported", "Iconos de aplicaciones creados o importados"),
+    "Änderungen erscheinen im Menü nach wenigen Sekunden, im Panel und Dock nach Alt+F2 → r (Cinnamon neu laden).": (
+        "Changes show up in the menu after a few seconds, in the panel and dock after Alt+F2 → r (reload Cinnamon).",
+        "Los cambios aparecen en el menú tras unos segundos, en el panel y el dock tras Alt+F2 → r (recargar Cinnamon)."),
+    "Noch keine eigenen Symbole. Gestalte ein Symbol und wähle „Für Programm verwenden …“ – oder importiere eine Export-Datei.": (
+        "No icons of your own yet. Design an icon and choose “Use for app …” – or import an export file.",
+        "Aún no hay iconos propios. Diseña un icono y elige «Usar para una aplicación …», o importa un archivo exportado."),
+    "{n} Symbole · {u} davon einem Programm zugeordnet": ("{n} icons · {u} of them assigned to an app",
+                                                         "{n} iconos · {u} asignados a una aplicación"),
+    "Keinem Programm zugeordnet": ("Not assigned to an app", "Sin asignar a ninguna aplicación"),
+    "Zuordnung entfernen": ("Remove assignment", "Quitar asignación"),
+    "Das Programm bekommt sein bisheriges Symbol zurück. Das eigene Symbol bleibt in der Übersicht.": (
+        "The app gets its previous icon back. Your icon stays in the overview.",
+        "La aplicación recupera su icono anterior. Tu icono sigue en la lista."),
+    "Zuordnen …": ("Assign …", "Asignar …"),
+    "Symbol einem Programm geben": ("Give this icon to an app", "Dar este icono a una aplicación"),
+    "Symbol löschen": ("Delete icon", "Eliminar icono"),
+    "Zuordnung für „{app}“ entfernen?": ("Remove the assignment for “{app}”?", "¿Quitar la asignación de «{app}»?"),
+    "Das Programm zeigt wieder sein bisheriges Symbol. Dein Symbol bleibt erhalten und kann neu zugeordnet werden.": (
+        "The app shows its previous icon again. Your icon is kept and can be assigned again.",
+        "La aplicación vuelve a mostrar su icono anterior. Tu icono se conserva y puede asignarse de nuevo."),
+    "Symbol löschen?": ("Delete icon?", "¿Eliminar el icono?"),
+    "„{app}“ zeigt danach wieder sein bisheriges Symbol.": ("“{app}” will show its previous icon again.",
+                                                          "«{app}» volverá a mostrar su icono anterior."),
+    "Das Symbol wird endgültig gelöscht.": ("The icon will be deleted for good.", "El icono se eliminará definitivamente."),
+    "_Löschen": ("_Delete", "_Eliminar"),
+    "Das hat nicht geklappt.": ("That did not work.", "No ha funcionado."),
     "Stichwörter, z. B. „Kamera“ oder „Musik, Noten“": ("Keywords, e.g. “camera” or “music, notes”",
                                                         "Palabras clave, p. ej. «cámara» o «música, notas»"),
     "Deutsche oder englische Begriffe – mehrere mit Komma trennen.": (
@@ -163,12 +193,12 @@ TR = {
         "Primero elige un símbolo o carga una imagen de plantilla."),
     "Für Programm verwenden": ("Use for app", "Usar para una aplicación"),
     "Programm suchen …": ("Search apps …", "Buscar aplicación …"),
-    "Das Symbol ersetzt das bisherige Programmsymbol im Monterra-Theme. "
-    "Rückgängig: python3 tools/app_icons.py restore": (
-        "The symbol replaces the app's current icon in the Monterra theme. "
-        "Undo: python3 tools/app_icons.py restore",
-        "El símbolo sustituye al icono actual de la aplicación en el tema Monterra. "
-        "Deshacer: python3 tools/app_icons.py restore"),
+    "Das Symbol ersetzt das bisherige Programmsymbol – auch bei Web-Apps. "
+    "Rückgängig machen oder löschen: „Meine Symbole“.": (
+        "The icon replaces the app's current icon – web apps included. "
+        "To undo or delete it: “My icons”.",
+        "El icono sustituye al icono actual de la aplicación, también en aplicaciones web. "
+        "Para deshacerlo o eliminarlo: «Mis iconos»."),
     "Das Symbol konnte nicht übernommen werden.": ("The symbol could not be applied.",
                                                    "No se pudo aplicar el símbolo."),
     "„{app}“ hat jetzt das neue Symbol.": ("“{app}” now has the new icon.", "«{app}» ya tiene el nuevo icono."),
@@ -792,7 +822,39 @@ def search(glyphs, query, limit=72):
 
 
 # ---------------------------------------------------------------- installed programs
-def installed_apps():
+def _locale_keys():
+    """Locale suffixes in the order the menu uses them, e.g. ["de_DE", "de"]."""
+    out = []
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        v = os.environ.get(var, "")
+        if v and v not in ("C", "POSIX") and not v.startswith("C."):
+            loc = v.split(".")[0].split("@")[0]
+            out += [loc, loc.split("_")[0]]
+            break
+    return [k for i, k in enumerate(out) if k and k not in out[:i]]
+
+
+def effective_icon(entry):
+    """The icon the menu really shows: a translated Icon[de_DE] (written e.g. by the menu editor) wins."""
+    for k in _locale_keys():
+        if entry.get(f"Icon[{k}]"):
+            return entry.get(f"Icon[{k}]").strip()
+    return entry.get("Icon", "").strip()
+
+
+def is_webapp(desktop_path):
+    """Web-App of Linux Mint's Web-App manager (or a browser's own web app)."""
+    n = Path(desktop_path).name
+    if n.lower().startswith("webapp-"):
+        return True
+    try:
+        text = Path(desktop_path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return bool(re.search(r"^(X-WebApp-URL=|StartupWMClass=(WebApp|Chromium|ICE-SSB|crx_))", text, re.M))
+
+
+def installed_apps(include_hidden=False):
     dirs = [HOME / ".local/share/applications", HOME / ".local/share/flatpak/exports/share/applications",
             Path("/var/lib/flatpak/exports/share/applications"), Path("/var/lib/snapd/desktop/applications"),
             Path("/usr/local/share/applications"), Path("/usr/share/applications")]
@@ -813,10 +875,13 @@ def installed_apps():
                 e = cp["Desktop Entry"]
             except Exception:
                 continue
-            if e.get("Type", "Application") != "Application" or e.get("NoDisplay", "false").lower() == "true":
+            if e.get("Type", "Application") != "Application":
                 continue
-            name = e.get("Name[de]", e.get("Name", f.stem))
-            apps.append((name, e.get("Icon", "").strip(), f))
+            if not include_hidden and (e.get("NoDisplay", "false").lower() == "true"
+                                       or e.get("Hidden", "false").lower() == "true"):
+                continue
+            name = e.get(f"Name[{LANG}]", e.get("Name", f.stem))
+            apps.append((name, effective_icon(e), f))
     apps.sort(key=lambda a: a[0].lower())
     return apps
 
@@ -837,10 +902,26 @@ def _ensure_local():
                        "MinSize=16\nMaxSize=512\nType=Scalable\n")
 
 
+DECLINED = LOCAL / "geloeschte-symbole.txt"   # deleted or unassigned – automatic imports must not bring them back
+
+
+def _declined():
+    return set(DECLINED.read_text().split()) if DECLINED.exists() else set()
+
+
+def _decline(name, on=True):
+    names = _declined()
+    (names.add if on else names.discard)(name)
+    if names or DECLINED.exists():
+        DECLINED.write_text("\n".join(sorted(names)) + ("\n" if names else ""))
+
+
 def _remember(name):
     names = _custom_names()
     names.add(name)
     CUSTOM_LIST.write_text("\n".join(sorted(names)) + "\n")
+    if name in _declined():
+        _decline(name, False)
 
 
 def _activate():
@@ -862,16 +943,22 @@ def _own_name(desktop_name):
     return "monterra-eigen-" + re.sub(r"[^a-z0-9]+", "-", Path(desktop_name).stem.lower()).strip("-")
 
 
+def _set_icon_text(text, icon):
+    """Icon=… plus translated Icon[xx]=… (they would win in the menu) and, for web apps, the
+    window icon in the start command (XAPP_FORCE_GTKWINDOW_ICON – used by panel, dock and Alt+Tab)."""
+    text = re.sub(r"^Icon\[[^\]]*\]=.*\n?", "", text, flags=re.M)
+    text = re.sub(r"^Icon=.*$", f"Icon={icon}", text, flags=re.M) if re.search(r"^Icon=", text, re.M) \
+        else text.replace("[Desktop Entry]", f"[Desktop Entry]\nIcon={icon}", 1)
+    return re.sub(r'XAPP_FORCE_GTKWINDOW_ICON="[^"]*"', f'XAPP_FORCE_GTKWINDOW_ICON="{icon}"', text)
+
+
 def _point_entry(desktop_path, target_name, original_icon):
     """Give a program whose icon is a file path its own icon name (local copy of its menu entry)."""
     local = HOME / ".local/share/applications" / desktop_path.name
     local.parent.mkdir(parents=True, exist_ok=True)
     if local != desktop_path:
         shutil.copy2(desktop_path, local)
-    text = local.read_text(encoding="utf-8")
-    text = re.sub(r"^Icon=.*$", f"Icon={target_name}", text, flags=re.M) if re.search(r"^Icon=", text, re.M) \
-        else text.replace("[Desktop Entry]", f"[Desktop Entry]\nIcon={target_name}", 1)
-    local.write_text(text, encoding="utf-8")
+    local.write_text(_set_icon_text(local.read_text(encoding="utf-8"), target_name), encoding="utf-8")
     known = ENTRIES.read_text() if ENTRIES.exists() else ""
     if str(local) + "\t" not in known:
         with open(ENTRIES, "a") as f:
@@ -924,8 +1011,9 @@ def assign_to_app(surface512, icon_name, desktop_path):
     """Save the icon into ~/.icons/Monterra-Local and make the program use it."""
     _ensure_local()
     target_name = icon_name
-    # own name if the icon is a file path – or if Monterra already has an icon of that name
-    if not icon_name or icon_name.startswith("/") or _shadowed(icon_name):
+    # own name if the icon is a file path, if Monterra already has an icon of that name – or for
+    # web apps: several of them often share one icon (e.g. "webapp-manager" or "monterra-webapp-default")
+    if not icon_name or icon_name.startswith("/") or _shadowed(icon_name) or is_webapp(desktop_path):
         target_name = _own_name(desktop_path.name)
         _point_entry(desktop_path, target_name, icon_name)
     small = cairo.ImageSurface(cairo.FORMAT_ARGB32, 256, 256)
@@ -936,8 +1024,42 @@ def assign_to_app(surface512, icon_name, desktop_path):
     c.paint()
     small.write_to_png(str(LOCAL / "apps" / "256" / f"{target_name}.png"))
     _remember(target_name)            # app_icons.py and the Automatik never overwrite it
+    _drop_replaced(icon_name, target_name)
     _activate()
     return target_name
+
+
+def _drop_replaced(old, new):
+    """The program had another own icon before – it is replaced now, so it should not linger in
+    the overview as "not assigned"."""
+    if not old or old == new or old.startswith("/") or old not in _custom_names():
+        return
+    if any(icon == old for _n, icon, _p in installed_apps(include_hidden=True)):
+        return                        # still used by another program
+    (LOCAL / "apps" / "256" / f"{old}.png").unlink(missing_ok=True)
+    names = _custom_names()
+    names.discard(old)
+    CUSTOM_LIST.write_text("\n".join(sorted(names)) + ("\n" if names else ""))
+    entries = _entries()              # keep the real original icon for "remove assignment"
+    for path, orig in list(entries.items()):
+        if orig == old:
+            entries[path] = _system_icon(Path(path))
+    _write_entries(entries)
+
+
+def _system_icon(local):
+    """Icon of the program's untouched menu entry (system copy or Web-App backup)."""
+    for d in APP_DIRS_SYSTEM + [HOME / ".local/share/monterra-webapps/backup"]:
+        f = d / local.name
+        if f.exists():
+            cp = configparser.RawConfigParser(strict=False, interpolation=None)
+            cp.optionxform = str
+            try:
+                cp.read(f, encoding="utf-8")
+                return effective_icon(cp["Desktop Entry"])
+            except Exception:  # noqa: BLE001
+                pass
+    return "webapp-manager" if is_webapp(local) else ""
 
 
 # ---------------------------------------------------------------- transfer to other computers
@@ -968,19 +1090,24 @@ def export_icons(zip_path):
     return n
 
 
-def import_icons(zip_path):
-    """Install icons from an export file. Returns (installed, programs not found on this computer)."""
+def import_icons(zip_path, explicit=True):
+    """Install icons from an export file. Returns (installed, programs not found on this computer).
+    explicit=False (setup, Automatik): icons the user deleted or unassigned stay away, and icons that
+    already exist here (perhaps redesigned since) are not overwritten."""
     import zipfile
     _ensure_local()
     out = LOCAL / "apps" / "256"
     installed, missing = 0, []
-    installed_by_name = {p.name: p for _n, _i, p in installed_apps()}
+    installed_by_name = {p.name: p for _n, _i, p in installed_apps(include_hidden=True)}
     with zipfile.ZipFile(zip_path) as z:
         meta = json.loads(z.read("monterra-symbole.json"))
         for item in meta.get("symbole", []):
             name = item["symbol"]
             if not re.fullmatch(r"[A-Za-z0-9._+-]+", name):
                 continue                      # never write outside the icon folder
+            if not explicit and (name in _declined() or
+                                 (name in _custom_names() and (out / f"{name}.png").exists())):
+                continue
             (out / f"{name}.png").write_bytes(z.read(f"symbole/{name}.png"))
             _remember(name)
             installed += 1
@@ -1007,6 +1134,124 @@ def import_icons(zip_path):
     elif keep.exists() and Path(zip_path).resolve() == keep.resolve():
         keep.unlink()
     return installed, missing
+
+
+# ---------------------------------------------------------------- overview of own icons
+APP_DIRS_SYSTEM = [HOME / ".local/share/flatpak/exports/share/applications",
+                   Path("/var/lib/flatpak/exports/share/applications"), Path("/var/lib/snapd/desktop/applications"),
+                   Path("/usr/local/share/applications"), Path("/usr/share/applications")]
+
+
+def _entries():
+    """{local menu entry: original icon} for entries the workshop pointed to an own icon name"""
+    out = {}
+    if ENTRIES.exists():
+        for line in ENTRIES.read_text().splitlines():
+            if "\t" in line:
+                path, orig = line.split("\t", 1)
+                out[path] = orig
+    return out
+
+
+def _write_entries(entries):
+    ENTRIES.write_text("".join(f"{p}\t{o}\n" for p, o in entries.items()))
+
+
+def own_icons():
+    """All self-made and imported program icons: [{name, png, apps: [(title, desktop path)]}]"""
+    folder = LOCAL / "apps" / "256"
+    by_icon = {}
+    for title, icon, desk in installed_apps(include_hidden=True):
+        by_icon.setdefault(icon, []).append((title, desk))
+    out = []
+    for name in sorted(_custom_names()):
+        png = folder / f"{name}.png"
+        if png.exists():
+            out.append({"name": name, "png": png, "apps": by_icon.get(name, [])})
+    out.sort(key=lambda i: ((i["apps"][0][0].lower() if i["apps"] else "~" + i["name"])))
+    return out
+
+
+def _restore_entry(local, original):
+    """Undo _point_entry: drop our copy if it only differs in the icon, else put the old icon back."""
+    local = Path(local)
+    if not local.exists():
+        return
+    text = local.read_text(encoding="utf-8")
+    system = next((d / local.name for d in APP_DIRS_SYSTEM if (d / local.name).exists()), None)
+    if system is not None:
+        strip = lambda s: re.sub(r"^Icon=.*\n?", "", s, flags=re.M)        # noqa: E731
+        try:
+            if strip(system.read_text(encoding="utf-8")) == strip(text):
+                local.unlink()
+                return
+        except OSError:
+            pass
+    if original:
+        text = _set_icon_text(text, original)
+    else:
+        text = re.sub(r"^Icon=.*\n?", "", text, flags=re.M)
+    local.write_text(text, encoding="utf-8")
+
+
+def unassign_icon(name):
+    """Programs stop using this icon; the icon itself is kept (under a free name if it was tied to
+    the program by its icon name). Returns the icon's new name."""
+    entries = _entries()
+    pointed = [p for p, _o in entries.items() if Path(p).exists() and
+               re.search(rf"^Icon={re.escape(name)}$", Path(p).read_text(encoding="utf-8"), re.M)]
+    _decline(name)                    # automatic imports must not assign it again
+    for p in pointed:
+        _restore_entry(p, entries.pop(p))
+    _write_entries(entries)
+    new = name
+    if not pointed or not name.startswith("monterra-eigen-"):
+        # tied by name (the program asks for exactly this icon): move it to a free name
+        base = "monterra-frei-" + re.sub(r"^monterra-(eigen|frei)-", "", name)
+        new, k = base, 2
+        while (LOCAL / "apps" / "256" / f"{new}.png").exists():
+            new, k = f"{base}-{k}", k + 1
+        (LOCAL / "apps" / "256" / f"{name}.png").rename(LOCAL / "apps" / "256" / f"{new}.png")
+        names = _custom_names()
+        names.discard(name)
+        names.add(new)
+        CUSTOM_LIST.write_text("\n".join(sorted(names)) + "\n")
+    subprocess.run(["update-desktop-database", str(HOME / ".local/share/applications")],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _activate()
+    return new
+
+
+def delete_icon(name):
+    """Remove an own icon and give its programs back their previous icon."""
+    entries = _entries()
+    for p in [p for p in entries if Path(p).exists() and
+              re.search(rf"^Icon={re.escape(name)}$", Path(p).read_text(encoding="utf-8"), re.M)]:
+        _restore_entry(p, entries.pop(p))
+    _write_entries(entries)
+    (LOCAL / "apps" / "256" / f"{name}.png").unlink(missing_ok=True)
+    names = _custom_names()
+    names.discard(name)
+    CUSTOM_LIST.write_text("\n".join(sorted(names)) + ("\n" if names else ""))
+    _decline(name)                    # automatic imports must not bring it back
+    subprocess.run(["update-desktop-database", str(HOME / ".local/share/applications")],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _activate()
+
+
+def assign_existing(name, icon_name, desktop_path):
+    """Give a program an icon that is already in the overview."""
+    surf = cairo.ImageSurface.create_from_png(str(LOCAL / "apps" / "256" / f"{name}.png"))
+    big = cairo.ImageSurface(cairo.FORMAT_ARGB32, 512, 512)
+    c = cairo.Context(big)
+    c.scale(2, 2)
+    c.set_source_surface(surf, 0, 0)
+    c.get_source().set_filter(cairo.FILTER_BEST)
+    c.paint()
+    target = assign_to_app(big, icon_name, desktop_path)
+    if name.startswith("monterra-frei-") and target != name:      # free icon now used: drop the spare copy
+        delete_icon(name)
+    return target
 
 
 # ---------------------------------------------------------------- user interface
@@ -1040,6 +1285,9 @@ class Werkstatt(Gtk.ApplicationWindow):
         b_assign.connect("clicked", self.on_assign)
         hb.pack_end(b_assign)
         hb.pack_end(b_save)
+        b_own = Gtk.Button(label=_("Meine Symbole"), tooltip_text=_("Alle selbst erstellten und importierten Symbole"))
+        b_own.connect("clicked", lambda *_a: self.on_overview())
+        hb.pack_start(b_own)
         for name, cb in (("save-png", self.on_save_png), ("save-svg", self.on_save_svg),
                          ("export", self.on_export), ("import", self.on_import)):
             a = Gio.SimpleAction.new(name, None)
@@ -1162,6 +1410,8 @@ class Werkstatt(Gtk.ApplicationWindow):
         self.glyph = next(g for g in self.glyphs if g["n"] == "star")
         self.refresh()
         self.show_all()
+        if "--overview" in sys.argv or "--uebersicht" in sys.argv:
+            GLib.idle_add(lambda: self.on_overview() and False)
         if template and template.endswith(".zip"):
             GLib.idle_add(lambda: self.on_import(path=template) and False)
         elif template:
@@ -1425,7 +1675,22 @@ class Werkstatt(Gtk.ApplicationWindow):
         if self.glyph is None and self.mask is None:
             self.message(_("Bitte zuerst ein Symbol wählen oder eine Bildvorlage laden."))
             return
-        dlg = Gtk.Dialog(title=_("Für Programm verwenden"), transient_for=self, modal=True)
+        chosen = self.choose_app(self)
+        if not chosen:
+            return
+        app_name, icon, path = chosen
+        try:
+            name = assign_to_app(self.current_surface(512), icon, path)
+        except Exception as e:  # noqa: BLE001
+            self.message(_("Das Symbol konnte nicht übernommen werden."), str(e), Gtk.MessageType.ERROR)
+            return
+        self.message(_("„{app}“ hat jetzt das neue Symbol.", app=app_name),
+                     _("Gespeichert als {name}. Im Menü erscheint es nach wenigen Sekunden, "
+                       "im Panel/Dock nach Alt+F2 → r (Cinnamon neu laden).", name=name))
+
+    def choose_app(self, parent):
+        """Dialog with all installed programs. Returns (title, icon, desktop path) or None."""
+        dlg = Gtk.Dialog(title=_("Für Programm verwenden"), transient_for=parent, modal=True)
         dlg.add_buttons(_("_Abbrechen"), Gtk.ResponseType.CANCEL, _("_Übernehmen"), Gtk.ResponseType.ACCEPT)
         dlg.set_default_response(Gtk.ResponseType.ACCEPT)
         dlg.set_default_size(460, 520)
@@ -1434,7 +1699,7 @@ class Werkstatt(Gtk.ApplicationWindow):
         box.set_border_width(12)
         entry = Gtk.SearchEntry(placeholder_text=_("Programm suchen …"))
         box.pack_start(entry, False, False, 0)
-        store = Gtk.ListStore(str, str, object, GdkPixbuf.Pixbuf)
+        store = Gtk.ListStore(str, str, object, GdkPixbuf.Pixbuf, str)
         theme = Gtk.IconTheme.get_default()
         for name, icon, path in installed_apps():
             pb = None
@@ -1445,9 +1710,13 @@ class Werkstatt(Gtk.ApplicationWindow):
                     pb = theme.load_icon(icon, 32, Gtk.IconLookupFlags.FORCE_SIZE)
             except GLib.Error:
                 pb = None
-            store.append([name, icon, path, pb])
+            label = GLib.markup_escape_text(name)
+            if is_webapp(path):
+                label += "  <span size='small' alpha='60%'>" + GLib.markup_escape_text(_("Web-App")) + "</span>"
+            store.append([name, icon, path, pb, label])
         flt = store.filter_new()
-        flt.set_visible_func(lambda m, it, _d: entry.get_text().lower() in m[it][0].lower())
+        # search in the name – "web" also finds all web apps
+        flt.set_visible_func(lambda m, it, _d: entry.get_text().lower() in (m[it][0] + " " + m[it][4]).lower())
         entry.connect("search-changed", lambda *_: flt.refilter())
         tv = Gtk.TreeView(model=flt, headers_visible=False)
         col = Gtk.TreeViewColumn()
@@ -1456,33 +1725,151 @@ class Werkstatt(Gtk.ApplicationWindow):
         col.pack_start(rp, False)
         col.pack_start(rt, True)
         col.add_attribute(rp, "pixbuf", 3)
-        col.add_attribute(rt, "text", 0)
+        col.add_attribute(rt, "markup", 4)
         tv.append_column(col)
         tv.connect("row-activated", lambda *_: dlg.response(Gtk.ResponseType.ACCEPT))
         sc = Gtk.ScrolledWindow()
         sc.add(tv)
         box.pack_start(sc, True, True, 0)
-        note = Gtk.Label(label=_("Das Symbol ersetzt das bisherige Programmsymbol im Monterra-Theme. "
-                                 "Rückgängig: python3 tools/app_icons.py restore"), wrap=True, xalign=0)
+        note = Gtk.Label(label=_("Das Symbol ersetzt das bisherige Programmsymbol – auch bei Web-Apps. "
+                                 "Rückgängig machen oder löschen: „Meine Symbole“."), wrap=True, xalign=0)
         note.get_style_context().add_class("dim-label")
         box.pack_start(note, False, False, 0)
         dlg.show_all()
         r = dlg.run()
         model, it = tv.get_selection().get_selected()
         chosen = model[it] if (r == Gtk.ResponseType.ACCEPT and it) else None
-        app_name = chosen[0] if chosen else None
-        icon, path = (chosen[1], chosen[2]) if chosen else (None, None)
+        result = (chosen[0], chosen[1], chosen[2]) if chosen else None
         dlg.destroy()
+        return result
+
+    # -------- overview of own icons
+    def on_overview(self):
+        win = Gtk.Window(title=_("Meine Symbole"), transient_for=self, modal=True,
+                         window_position=Gtk.WindowPosition.CENTER_ON_PARENT)
+        win.set_default_size(620, 600)
+        hb = Gtk.HeaderBar(show_close_button=True, title=_("Meine Symbole"),
+                           subtitle=_("Selbst erstellte und importierte Programmsymbole"))
+        win.set_titlebar(hb)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=16)
+        win.add(box)
+        self._ov_info = Gtk.Label(xalign=0, wrap=True)
+        self._ov_info.get_style_context().add_class("dim-label")
+        box.pack_start(self._ov_info, False, False, 0)
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        sc.set_shadow_type(Gtk.ShadowType.IN)
+        self._ov_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self._ov_list.set_placeholder(self._ov_empty())
+        sc.add(self._ov_list)
+        box.pack_start(sc, True, True, 0)
+        note = Gtk.Label(label=_("Änderungen erscheinen im Menü nach wenigen Sekunden, "
+                                 "im Panel und Dock nach Alt+F2 → r (Cinnamon neu laden)."), xalign=0, wrap=True)
+        note.get_style_context().add_class("dim-label")
+        box.pack_start(note, False, False, 0)
+        self._ov_win = win
+        self._ov_fill()
+        win.show_all()
+
+    def _ov_empty(self):
+        lb = Gtk.Label(label=_("Noch keine eigenen Symbole. Gestalte ein Symbol und wähle "
+                               "„Für Programm verwenden …“ – oder importiere eine Export-Datei."),
+                       wrap=True, justify=Gtk.Justification.CENTER, margin=30)
+        lb.get_style_context().add_class("dim-label")
+        lb.show()
+        return lb
+
+    def _ov_fill(self):
+        for ch in self._ov_list.get_children():
+            self._ov_list.remove(ch)
+        icons = own_icons()
+        used = sum(1 for i in icons if i["apps"])
+        self._ov_info.set_text(_("{n} Symbole · {u} davon einem Programm zugeordnet", n=len(icons), u=used)
+                               if icons else "")
+        for item in icons:
+            row = Gtk.ListBoxRow(activatable=False)
+            h = Gtk.Box(spacing=12, margin=8)
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(item["png"]), 48, 48, True)
+                img = Gtk.Image.new_from_pixbuf(pb)
+            except GLib.Error:
+                img = Gtk.Image.new_from_icon_name("image-missing", Gtk.IconSize.DIALOG)
+            h.pack_start(img, False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+            title = Gtk.Label(xalign=0, ellipsize=3)
+            if item["apps"]:
+                title.set_markup("<b>" + GLib.markup_escape_text(", ".join(a for a, _d in item["apps"])) + "</b>")
+            else:
+                title.set_markup("<b>" + GLib.markup_escape_text(_("Keinem Programm zugeordnet")) + "</b>")
+            v.pack_start(title, False, False, 0)
+            web = any(is_webapp(d) for _a, d in item["apps"])
+            sub = Gtk.Label(label=(_("Web-App") + " · " if web else "") + item["name"], xalign=0, ellipsize=3)
+            sub.get_style_context().add_class("dim-label")
+            v.pack_start(sub, False, False, 0)
+            h.pack_start(v, True, True, 0)
+            if item["apps"]:
+                b = Gtk.Button(label=_("Zuordnung entfernen"), valign=Gtk.Align.CENTER,
+                               tooltip_text=_("Das Programm bekommt sein bisheriges Symbol zurück. "
+                                              "Das eigene Symbol bleibt in der Übersicht."))
+                b.connect("clicked", lambda _b, it=item: self._ov_unassign(it))
+            else:
+                b = Gtk.Button(label=_("Zuordnen …"), valign=Gtk.Align.CENTER,
+                               tooltip_text=_("Symbol einem Programm geben"))
+                b.connect("clicked", lambda _b, it=item: self._ov_assign(it))
+            h.pack_start(b, False, False, 0)
+            d = Gtk.Button.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON)
+            d.set_tooltip_text(_("Symbol löschen"))
+            d.set_valign(Gtk.Align.CENTER)
+            d.connect("clicked", lambda _b, it=item: self._ov_delete(it))
+            h.pack_start(d, False, False, 0)
+            row.add(h)
+            self._ov_list.add(row)
+        self._ov_list.show_all()
+
+    def _ov_confirm(self, text, secondary, ok):
+        d = Gtk.MessageDialog(transient_for=self._ov_win, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              buttons=Gtk.ButtonsType.NONE, text=text)
+        d.format_secondary_text(secondary)
+        d.add_buttons(_("_Abbrechen"), Gtk.ResponseType.CANCEL, ok, Gtk.ResponseType.OK)
+        d.get_widget_for_response(Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
+        r = d.run()
+        d.destroy()
+        return r == Gtk.ResponseType.OK
+
+    def _apps_text(self, item):
+        return ", ".join(a for a, _d in item["apps"]) or item["name"]
+
+    def _ov_unassign(self, item):
+        if not self._ov_confirm(_("Zuordnung für „{app}“ entfernen?", app=self._apps_text(item)),
+                                _("Das Programm zeigt wieder sein bisheriges Symbol. "
+                                  "Dein Symbol bleibt erhalten und kann neu zugeordnet werden."),
+                                _("Zuordnung entfernen")):
+            return
+        try:
+            unassign_icon(item["name"])
+        except Exception as e:  # noqa: BLE001
+            self.message(_("Das hat nicht geklappt."), str(e), Gtk.MessageType.ERROR)
+        self._ov_fill()
+
+    def _ov_delete(self, item):
+        sec = (_("„{app}“ zeigt danach wieder sein bisheriges Symbol.", app=self._apps_text(item))
+               if item["apps"] else _("Das Symbol wird endgültig gelöscht."))
+        if not self._ov_confirm(_("Symbol löschen?"), sec, _("_Löschen")):
+            return
+        try:
+            delete_icon(item["name"])
+        except Exception as e:  # noqa: BLE001
+            self.message(_("Das hat nicht geklappt."), str(e), Gtk.MessageType.ERROR)
+        self._ov_fill()
+
+    def _ov_assign(self, item):
+        chosen = self.choose_app(self._ov_win)
         if not chosen:
             return
         try:
-            name = assign_to_app(self.current_surface(512), icon, path)
+            assign_existing(item["name"], chosen[1], chosen[2])
         except Exception as e:  # noqa: BLE001
             self.message(_("Das Symbol konnte nicht übernommen werden."), str(e), Gtk.MessageType.ERROR)
-            return
-        self.message(_("„{app}“ hat jetzt das neue Symbol.", app=app_name),
-                     _("Gespeichert als {name}. Im Menü erscheint es nach wenigen Sekunden, "
-                       "im Panel/Dock nach Alt+F2 → r (Cinnamon neu laden).", name=name))
+        self._ov_fill()
 
 
 # ---------------------------------------------------------------- install into the menu
@@ -1561,7 +1948,7 @@ def main():
             print(_("Bitte die Export-Datei angeben."))
             sys.exit(1)
         for f in files:
-            n, missing = import_icons(f)
+            n, missing = import_icons(f, explicit="--force" in sys.argv)
             print(_("{name}: {n} Programmsymbole übernommen.", name=Path(f).name, n=n))
             if missing:
                 print(_("   noch nicht installiert: {apps} – wird nach deren Installation von der Automatik "

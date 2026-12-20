@@ -81,8 +81,15 @@ def theme_icon_file(name):
     return None
 
 
+def own_icons():
+    """Icons made in the Symbolwerkstatt – never replaced here."""
+    f = HOME / ".icons/Monterra-Local/eigene-symbole.txt"
+    return set(f.read_text().split()) if f.exists() else set()
+
+
 def set_icon(path, icon):
     text = path.read_text(encoding="utf-8")
+    text = re.sub(r"^Icon\[[^\]]*\]=.*\n?", "", text, flags=re.M)    # translated icons would win in the menu
     text = re.sub(r"^Icon=.*$", f"Icon={icon}", text, flags=re.M)
     text = re.sub(r'XAPP_FORCE_GTKWINDOW_ICON="[^"]*"', f'XAPP_FORCE_GTKWINDOW_ICON="{icon}"', text)
     path.write_text(text, encoding="utf-8")
@@ -96,9 +103,14 @@ def apply(only_new=False):
         print("Keine Web-Apps gefunden (~/.local/share/applications/WebApp-*.desktop).")
         return
     done = 0
+    own = own_icons()
     for p in files:
         bak = BACKUP / p.name
+        if str(read_desktop(p).get("Hidden", "false")).lower() == "true":
+            continue                               # deleted in the menu editor
         cur_icon = read_desktop(p).get("Icon", "")
+        if cur_icon in own or cur_icon.startswith(("monterra-eigen-", "monterra-frei-")):
+            continue                               # own icon from the Symbolwerkstatt
         already = cur_icon.startswith("monterra-webapp")
         if only_new and already:
             continue
