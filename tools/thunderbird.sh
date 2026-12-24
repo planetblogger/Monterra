@@ -93,14 +93,13 @@ read_pref() {
 if [ "$MODE" = install ]; then
   for p in "${PROFILES[@]}"; do
     mkdir -p "$p/chrome"
-    for f in userChrome.css; do
-      if [ -f "$p/chrome/$f" ] && ! grep -q "$MARK" "$p/chrome/$f" && [ ! -f "$p/chrome/$f.monterra-backup" ]; then
-        mv "$p/chrome/$f" "$p/chrome/$f.monterra-backup"
-        echo "   eigene $f gesichert als $f.monterra-backup"
-      fi
-      cp "$SRC/$f" "$p/chrome/$f"
-      python3 "$HERE/accent.py" --css "$AKZENT" "$p/chrome/$f" 2>/dev/null || true   # Akzentfarbe
-    done
+    f=userChrome.css
+    if [ -f "$p/chrome/$f" ] && ! grep -q "$MARK" "$p/chrome/$f" && [ ! -f "$p/chrome/$f.monterra-backup" ]; then
+      mv "$p/chrome/$f" "$p/chrome/$f.monterra-backup"
+      echo "   eigene $f gesichert als $f.monterra-backup"
+    fi
+    cp "$SRC/$f" "$p/chrome/$f"
+    python3 "$HERE/accent.py" --css "$AKZENT" "$p/chrome/$f" 2>/dev/null || true   # Akzentfarbe
     # vorherige Werte einmalig merken (für --remove)
     if [ ! -f "$p/chrome/monterra-prefs.txt" ]; then
       {
@@ -144,12 +143,11 @@ set_pref() {
 for p in "${PROFILES[@]}"; do
   [ -d "$p/chrome" ] || continue
   had_own=0
-  for f in userChrome.css; do
-    if [ -f "$p/chrome/$f" ] && grep -q "$MARK" "$p/chrome/$f"; then rm -f "$p/chrome/$f"; fi
-    if [ -f "$p/chrome/$f.monterra-backup" ]; then
-      mv "$p/chrome/$f.monterra-backup" "$p/chrome/$f"; had_own=1
-    fi
-  done
+  f=userChrome.css
+  if [ -f "$p/chrome/$f" ] && grep -q "$MARK" "$p/chrome/$f"; then rm -f "$p/chrome/$f"; fi
+  if [ -f "$p/chrome/$f.monterra-backup" ]; then
+    mv "$p/chrome/$f.monterra-backup" "$p/chrome/$f"; had_own=1
+  fi
   strip_block "$p/user.js"
   if [ -f "$p/chrome/monterra-prefs.txt" ]; then
     old_ss=$(sed -n 's/^stylesheets=//p' "$p/chrome/monterra-prefs.txt")

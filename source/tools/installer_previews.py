@@ -14,8 +14,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import accents  # noqa: E402
+# accent colours and window buttons: the same modules the installed tools use (tools/)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import accent as accents  # noqa: E402
 
 TW, TH = 360, 203        # 16:9
 SS = 3                   # Supersampling für glatte Kanten
@@ -58,7 +59,6 @@ def accent_preview(pkg, name, dark):
     W, H = TW * SS, TH * SS
     bg = "#2C2C2E" if dark else "#F2F2F4"
     card = "#3A3A3C" if dark else "#FFFFFF"
-    text = "#F2F2F7" if dark else "#1D1D1F"
     sub = "#8E8E93"
     im = Image.new("RGBA", (W, H), hexc(bg))
     d = ImageDraw.Draw(im)
@@ -74,7 +74,6 @@ def accent_preview(pkg, name, dark):
     x0, y0 = 22 * s, 136 * s
     d.rounded_rectangle((x0, y0, x0 + 150 * s, y0 + 46 * s), 9 * s, fill=hexc(card))
     d.rounded_rectangle((x0 + 4 * s, y0 + 4 * s, x0 + 146 * s, y0 + 22 * s), 6 * s, fill=hexc(acc))
-    f = font(11 * s)
     # sprachneutral: Textzeilen als Balken
     d.rounded_rectangle((x0 + 12 * s, y0 + 10 * s, x0 + 84 * s, y0 + 16 * s), 3 * s, fill=hexc(fg, 230))
     d.rounded_rectangle((x0 + 12 * s, y0 + 30 * s, x0 + 64 * s, y0 + 36 * s), 3 * s, fill=hexc(sub))

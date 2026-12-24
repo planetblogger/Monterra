@@ -216,7 +216,6 @@ def mars(dark, w, h, rng):
     hazecol = img[int(h * 0.5), w // 2].copy()
     bases = [0.55, 0.62, 0.70, 0.79, 0.90]
     for i, base in enumerate(bases):
-        n = noise2(w, 1, 3 + 2 * i, rng, 4)[0] if False else None
         # Hochebenen: flache Kanten mit steilen Abbrüchen
         prof = 0.0
         for f, a in ((0.35 + 0.1 * i, 0.035), (0.9 + 0.2 * i, 0.012), (2.4, 0.004)):

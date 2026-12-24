@@ -198,6 +198,14 @@ def label(text, cls=None, wrap=True, xalign=0.0, width=None, markup=False):
     return lab
 
 
+def gsetting(schema, key):
+    """current value as text ("" if the schema or key does not exist)"""
+    try:
+        return subprocess.run(["gsettings", "get", schema, key], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def svg_pixbuf(path, w, h=-1):
     try:
         return GdkPixbuf.Pixbuf.new_from_file_at_scale(path, w, h, True)
@@ -311,17 +319,19 @@ class Wizard(Gtk.Window):
         self.proc = None
         self.connect("delete-event", self._on_delete)
 
-        # Vorbelegung
-        cur_theme = Gtk.Settings.get_default().props.gtk_theme_name or ""
+        # Vorbelegung – bei einer Aktualisierung die bisherige Wahl
+        cur_theme = gsetting("org.cinnamon.desktop.interface", "gtk-theme") or \
+            Gtk.Settings.get_default().props.gtk_theme_name or ""
+        installed = os.path.exists(os.path.expanduser("~/.config/monterra-akzent.conf"))
         self.c = {
             "mode": "install",
             "variant": "dark" if "dark" in cur_theme.lower() else "light",
-            "layout": "menubar-dock",
-            "wall": "sky",
-            "accent": "match",
+            "layout": self._current_layout() if installed else "menubar-dock",
+            "wall": self._current_wall() if installed else "sky",
+            "accent": self._current_accent() if installed else "match",
             "buttons": self._current_buttons(),
             "side": self._current_side(),
-            "extras": self._default_extras(),
+            "extras": self._installed_extras() if installed else self._default_extras(),
         }
         self.password = ""
 
@@ -341,6 +351,62 @@ class Wizard(Gtk.Window):
         self.apply_look()
 
     # ------------------------------------------------------------ Vorbelegung
+    def _current_layout(self):
+        applets = gsetting("org.cinnamon", "enabled-applets")
+        exts = gsetting("org.cinnamon", "enabled-extensions")
+        panels = gsetting("org.cinnamon", "panels-enabled")
+        menubar, dock = "monterra-menubar@monterra" in applets, "monterra-dock@monterra" in exts
+        if menubar and dock:
+            return "menubar-dock"
+        if menubar:
+            return "menubar-panel" if "bottom" in panels else "menubar-dock"
+        return "dock-only" if dock else "keep"
+
+    def _current_wall(self):
+        m = re.search(r"Monterra-([A-Za-z]+)-(?:Light|Dark)\.jpg", gsetting("org.cinnamon.desktop.background", "picture-uri"))
+        key = m.group(1).lower() if m else ""
+        return key if key in MOTIF_ACCENT else "keep"
+
+    def _current_accent(self):
+        try:
+            n = accent.normalize(open(os.path.expanduser("~/.config/monterra-akzent.conf")).read().strip()).lower()
+        except (OSError, SystemExit):
+            return "match"
+        wall = self._current_wall()
+        return "match" if wall != "keep" and MOTIF_ACCENT[wall] == n else n
+
+    def _installed_extras(self):
+        """what an earlier installation set up (a component switched off stays off)"""
+        home = os.path.expanduser("~")
+        def exists(*p): return any(os.path.exists(os.path.join(home, x) if not x.startswith("/") else x) for x in p)
+        ext = ".local/share/cinnamon/extensions/"
+        found = {"font"}
+        checks = {
+            "appicons": [".icons/Monterra-Local"],
+            "auto": [".config/autostart/monterra-automatik.desktop"],
+            "werkst": [".local/share/applications/monterra-symbolwerkstatt.desktop"],
+            "fenster": [ext + "monterra-window-shadows@monterra", ext + "monterra-fenster@monterra"],
+            "fgroesse": [ext + "monterra-window-size@monterra", ext + "monterra-fenstergroesse@monterra"],
+            "firefox": [".config/monterra-firefox.conf"],
+            "thunderb": [".config/monterra-thunderbird.conf"],
+            "folders": ["/usr/share/folder-color-switcher/colors.d/Monterra.json"],
+            "splash": ["/usr/share/plymouth/themes/monterra"],
+        }
+        for key, paths in checks.items():
+            if exists(*paths):
+                found.add(key)
+        try:
+            if "Monterra" in open(os.path.join(home, ".local/bin/cinnamon-settings")).read():
+                found.add("setgrid")
+        except OSError:
+            pass
+        try:
+            if "Monterra" in open("/etc/lightdm/slick-greeter.conf").read():
+                found.add("login")
+        except OSError:
+            pass
+        return found
+
     def _current_side(self):
         try:
             v = open(os.path.expanduser("~/.config/monterra-buttons-side.conf")).read().strip()
@@ -446,6 +512,7 @@ class Wizard(Gtk.Window):
         self.btn_next.get_style_context().add_class("suggested-action")
         self.btn_back.connect("clicked", lambda *a: self.go(-1))
         self.btn_next.connect("clicked", lambda *a: self.go(+1))
+        self.btn_next.set_can_default(True)          # Eingabetaste = „Weiter“
         self.btn_cancel = Gtk.Button(label=self.t("S_CANCEL"))
         self.btn_cancel.connect("clicked", lambda *a: self._on_delete())
         bottom.pack_start(self.btn_cancel, False, False, 0)
@@ -453,6 +520,7 @@ class Wizard(Gtk.Window):
         bottom.pack_end(self.btn_back, False, False, 0)
         right.pack_start(bottom, False, False, 0)
         self.root.pack_start(right, True, True, 0)
+        self.set_default(self.btn_next)
 
         self.pages = {}
         self.pages["welcome"] = self.page_welcome()
@@ -544,6 +612,8 @@ class Wizard(Gtk.Window):
         if key != "remove":
             self.btn_next.get_style_context().remove_class("destructive-action")
         self.btn_next.set_sensitive(key != "run" or not self.running)
+        if key not in ("summary", "run"):          # Eingabetaste führt weiter (nicht die Sprachauswahl)
+            self.btn_next.grab_focus()
 
     def go(self, d):
         fl = self.flow()

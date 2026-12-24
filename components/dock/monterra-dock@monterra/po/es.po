@@ -13,8 +13,8 @@ msgstr "Nueva ventana"
 msgid "Remove from Dock"
 msgstr "Quitar del dock"
 
-msgid "Keep in Dock"
-msgstr "Mantener en el dock"
+msgid "Add to Dock"
+msgstr "Añadir al dock"
 
 msgid "Move Left"
 msgstr "Mover a la izquierda"

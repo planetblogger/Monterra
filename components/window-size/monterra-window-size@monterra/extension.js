@@ -14,9 +14,16 @@ const GLib = imports.gi.GLib;
 const DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "monterra"]);
 const FILE = GLib.build_filenamev([DIR, "fenstergroessen.json"]);
 
+// so lange wird ein neues Fenster höchstens nachgeführt (Programme, die beim Start noch
+// einmal ihre eigene Größe setzen, Cinnamons zweite Platzierung unter Wayland)
+const SETTLE_MS = 1500;
+// so lange bleibt ein neues Fenster höchstens unsichtbar, bis es an seinem Platz ist
+const HIDE_MS = 700;
+
 let store = {};
-let displaySignal = 0;
+let displaySignals = [];
 let tracked = new Map();     // MetaWindow -> [Signal-IDs]
+let settling = new Set();    // neue Fenster, die gerade an ihren Platz gebracht werden
 let saveTimer = 0;
 
 function load() {
@@ -38,9 +45,11 @@ function save() {
     }
 }
 
-function saveLater() {
+// beim Ziehen kommen viele Änderungen kurz hintereinander – gesammelt kurz danach schreiben;
+// Ende des Ziehens und Schließen eines Fensters schreiben sofort (save)
+function saveSoon() {
     if (saveTimer) GLib.source_remove(saveTimer);
-    saveTimer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 2, () => { saveTimer = 0; save(); return GLib.SOURCE_REMOVE; });
+    saveTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => { saveTimer = 0; save(); return GLib.SOURCE_REMOVE; });
 }
 
 function keyOf(win) {
@@ -48,9 +57,11 @@ function keyOf(win) {
     return c ? c.toLowerCase() : null;
 }
 
+// Größenänderung wird erst beim Merken geprüft: unter Wayland ist beim Anlegen des Fensters
+// noch nicht bekannt, ob es veränderbar ist (sonst würden solche Fenster übergangen)
 function eligible(win) {
     return win.get_window_type() === Meta.WindowType.NORMAL && !win.get_transient_for() &&
-           !win.is_skip_taskbar() && win.allows_resize() && keyOf(win) !== null;
+           !win.is_skip_taskbar() && keyOf(win) !== null;
 }
 
 function isTiled(win) {
@@ -58,20 +69,28 @@ function isTiled(win) {
 }
 
 function remember(win) {
+    if (settling.has(win)) return false;      // eigene Korrektur, nicht die des Nutzers
     let key = keyOf(win);
-    if (!key || win.is_fullscreen() || isTiled(win)) return;
+    if (!key || win.is_fullscreen() || isTiled(win)) return false;
     let entry = store[key] || {};
-    if (win.get_maximized() === Meta.MaximizeFlags.BOTH) {
+    let max = win.get_maximized();
+    if (max === Meta.MaximizeFlags.BOTH) {
+        if (entry.max === true) return false;
         entry.max = true;                     // normale Größe von vorher behalten
-    } else if (win.get_maximized() === 0) {
+    } else if (max === 0) {
         let r = win.get_frame_rect();
-        if (r.width < 50 || r.height < 50) return;
-        entry.x = r.x; entry.y = r.y; entry.w = r.width; entry.h = r.height; entry.max = false;
+        if (r.width < 50 || r.height < 50) return false;
+        let resizable = win.allows_resize();
+        let w = resizable ? r.width : entry.w, h = resizable ? r.height : entry.h;
+        if (entry.x === r.x && entry.y === r.y && entry.w === w && entry.h === h && entry.max === false)
+            return false;
+        entry.x = r.x; entry.y = r.y; entry.w = w; entry.h = h; entry.max = false;
     } else {
-        return;                               // halb maximiert: nicht merken
+        return false;                         // halb maximiert: nicht merken
     }
     store[key] = entry;
-    saveLater();
+    saveSoon();
+    return true;
 }
 
 function onScreen(win, x, y, w, h) {
@@ -89,32 +108,51 @@ function otherWindowsOf(win, key) {
     return global.display.list_windows(0).some(w => w !== win && keyOf(w) === key && w.get_window_type() === Meta.WindowType.NORMAL);
 }
 
-function restore(win) {
+// Ziel für ein neues Fenster: {x, y, w, h, move, max} oder null (nichts gemerkt)
+function target(win) {
     let key = keyOf(win);
     let s = store[key];
-    if (!s || s.w === undefined) {
-        if (s && s.max) win.maximize(Meta.MaximizeFlags.BOTH);
-        return;
-    }
+    if (!s) return null;
+    if (s.w === undefined) return s.max ? { max: true } : null;
     let cur = win.get_frame_rect();
     let x = s.x, y = s.y, w = s.w, h = s.h;
     let area = onScreen(win, x, y, w, h);
-    if (!area || otherWindowsOf(win, key)) {   // Position nicht übernehmen
+    let move = !!area && !otherWindowsOf(win, key);
+    if (!move) {                              // Position nicht übernehmen
         x = cur.x; y = cur.y;
         area = win.get_work_area_for_monitor(win.get_monitor());
     }
     w = Math.min(w, area.width); h = Math.min(h, area.height);
     x = Math.max(area.x, Math.min(x, area.x + area.width - w));
     y = Math.max(area.y, Math.min(y, area.y + area.height - h));
-    if (cur.x !== x || cur.y !== y || cur.width !== w || cur.height !== h)
-        win.move_resize_frame(true, x, y, w, h);
-    if (s.max) win.maximize(Meta.MaximizeFlags.BOTH);
+    return { x, y, w, h, move, max: !!s.max };
+}
+
+// weicht das Fenster vom Ziel ab? (Position nur, wenn sie übernommen wird)
+function differs(win) {
+    let t = target(win);
+    if (!t || t.max || t.w === undefined) return false;
+    let r = win.get_frame_rect();
+    let sizeOff = win.allows_resize() && (Math.abs(r.width - t.w) > 2 || Math.abs(r.height - t.h) > 2);
+    return sizeOff || (t.move && (Math.abs(r.x - t.x) > 2 || Math.abs(r.y - t.y) > 2));
+}
+
+function restore(win) {
+    let t = target(win);
+    if (!t) return;
+    if (t.w !== undefined) {
+        let cur = win.get_frame_rect();
+        let w = win.allows_resize() ? t.w : cur.width, h = win.allows_resize() ? t.h : cur.height;
+        if (cur.x !== t.x || cur.y !== t.y || cur.width !== w || cur.height !== h)
+            win.move_resize_frame(true, t.x, t.y, w, h);
+    }
+    if (t.max && win.get_maximized() !== Meta.MaximizeFlags.BOTH) win.maximize(Meta.MaximizeFlags.BOTH);
 }
 
 // Cinnamons Öffnen-Effekt („traditional“) animiert die Bildschirmposition des Fensters ab der
 // Stelle, an der es beim Anzeigen stand. Wird das Fenster danach an die gemerkte Stelle gesetzt,
 // läuft die Animation trotzdem an der alten Stelle weiter und das Fenster springt erst an ihrem
-// Ende – genau der sichtbare Versatz. Deshalb die Positions-Animation an die neue Stelle holen.
+// Ende. Deshalb die Positions-Animation an die neue Stelle holen.
 function followAnimation(win) {
     let actor = win.get_compositor_private();
     if (!actor) return;
@@ -128,22 +166,11 @@ function followAnimation(win) {
 
 function restoreNow(win) {
     try {
-        if (!differs(win)) return;
+        if (!differs(win)) return false;
         restore(win);
         followAnimation(win);
-    } catch (e) { global.logError("Monterra Fenstergröße: " + e); }
-}
-
-// weicht das Fenster von der gemerkten Größe ab? (Position nur, wenn sie übernommen wird)
-function differs(win) {
-    let s = store[keyOf(win)];
-    if (!s || s.w === undefined || s.max) return false;
-    let r = win.get_frame_rect();
-    let area = win.get_work_area_for_monitor(win.get_monitor());
-    let w = Math.min(s.w, area.width), h = Math.min(s.h, area.height);
-    let movePos = onScreen(win, s.x, s.y, s.w, s.h) && !otherWindowsOf(win, keyOf(win));
-    return Math.abs(r.width - w) > 2 || Math.abs(r.height - h) > 2 ||
-           (movePos && (Math.abs(r.x - s.x) > 2 || Math.abs(r.y - s.y) > 2));
+        return true;
+    } catch (e) { global.logError("Monterra Fenstergröße: " + e); return false; }
 }
 
 function track(win) {
@@ -151,6 +178,7 @@ function track(win) {
     let ids = [
         win.connect("size-changed", () => remember(win)),
         win.connect("position-changed", () => remember(win)),
+        win.connect("unmanaging", () => { remember(win); if (saveTimer) save(); }),
         win.connect("unmanaged", () => { untrack(win); }),
     ];
     tracked.set(win, ids);
@@ -177,61 +205,98 @@ function onCreated(display, win) {
     setup(win);
 }
 
+// Ein neues Fenster wird an die gemerkte Stelle in der gemerkten Größe gebracht. Cinnamon
+// platziert es beim Anzeigen selbst noch einmal, unter Wayland auch nach dem ersten Bild, und
+// manche Programme setzen beim Start ihre eigene Größe – jede dieser Änderungen wird bis zu
+// SETTLE_MS lang zurückgeholt. Damit davon nichts zu sehen ist, bleibt das Fenster unsichtbar,
+// bis es an seinem Platz ist (höchstens HIDE_MS).
 function setup(win) {
     if (!eligible(win)) return;
-    // Sofort anwenden, noch bevor das Fenster zum ersten Mal gezeichnet wird – so erscheint es
-    // gleich an der gemerkten Stelle in der gemerkten Größe (vorher sprang es kurz danach dorthin).
+    let t = target(win);
+    if (!t) { track(win); return; }
+
+    settling.add(win);
     try { restore(win); } catch (e) { global.logError("Monterra Fenstergröße: " + e); }
-    // Cinnamon platziert ein neues Fenster erst beim Anzeigen und überschreibt dabei die Position.
-    // Diese Platzierung kommt als „position-changed“, noch bevor das Fenster gezeichnet wird –
-    // dann sofort zurück an die gemerkte Stelle (höchstens dreimal, nur bis zum ersten Bild).
-    let fixes = 0, placeId = 0;
-    try {
-        placeId = win.connect("position-changed", () => {
-            if (fixes >= 3 || !differs(win)) return;
-            fixes++;
-            // nicht mitten in Cinnamons eigener Verschiebung, sondern direkt vor dem nächsten Bild
-            Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => { restoreNow(win); return false; });
+
+    let actor = win.get_compositor_private();
+    // unsichtbar nur, bis das Fenster zum ersten Mal richtig steht – ein schon sichtbares
+    // Fenster wird nie wieder ausgeblendet (das würde flackern)
+    let hidden = false, shown = false, firstFrame = !actor, ids = [], laterPending = false, fixes = 0;
+    let hide = () => {
+        if (!actor || hidden || shown) return;
+        try { actor.set_clip(0, 0, 0, 0); hidden = true; } catch (e) {}
+    };
+    let reveal = () => {
+        shown = true;
+        if (!hidden) return;
+        hidden = false;
+        try { actor.remove_clip(); } catch (e) {}
+    };
+    let changed = () => {
+        if (differs(win)) { hide(); fix(); }
+        else if (firstFrame) reveal();
+    };
+    let fix = () => {
+        if (laterPending || fixes >= 8) return;
+        laterPending = true;
+        // nicht mitten in Cinnamons eigener Verschiebung, sondern direkt vor dem nächsten Bild
+        Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+            laterPending = false;
+            if (!settling.has(win)) return false;
+            if (restoreNow(win)) fixes++;
+            if (firstFrame && !differs(win)) reveal();
+            return false;
         });
-    } catch (e) {}
-    let done = false;
-    let check = () => {
-        if (done) return;
-        done = true;
-        // manche Programme setzen beim Start noch einmal ihre eigene Größe – dann nachziehen
-        if (placeId) { try { win.disconnect(placeId); } catch (e) {} placeId = 0; }
+    };
+    if (actor && t.w !== undefined) {
+        hide();
+        ids.push([actor, actor.connect("first-frame", () => {
+            firstFrame = true;
+            if (differs(win)) fix(); else reveal();
+        })]);
+    }
+    ids.push([win, win.connect("position-changed", changed)]);
+    ids.push([win, win.connect("size-changed", changed)]);
+
+    let finished = false;
+    let finish = () => {
+        if (finished) return;
+        finished = true;
+        for (let [obj, id] of ids) { try { obj.disconnect(id); } catch (e) {} }
         restoreNow(win);
+        settling.delete(win);
+        reveal();
         track(win);
     };
-    let actor = win.get_compositor_private();
-    if (actor && WAYLAND) {
-        // Wayland: Cinnamon platziert das Fenster nach dem ersten Bild noch einmal (wenn das
-        // Programm die erste Größe bestätigt) – die Korrektur bis dahin aktiv lassen und erst
-        // danach mitschreiben, sonst würde die Platzierung als neue Position gemerkt
-        let id = actor.connect("first-frame", () => { actor.disconnect(id); restoreNow(win); });
-        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => { check(); return GLib.SOURCE_REMOVE; });
-    } else if (actor) {
-        let id = actor.connect("first-frame", () => { actor.disconnect(id); check(); });
-        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => { check(); return GLib.SOURCE_REMOVE; });
-    } else {
-        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { check(); return GLib.SOURCE_REMOVE; });
-    }
+    ids.push([win, win.connect("unmanaged", () => { settling.delete(win); finished = true;
+        for (let [obj, id] of ids) { try { obj.disconnect(id); } catch (e) {} } })]);
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT, HIDE_MS, () => { if (!finished) reveal(); return GLib.SOURCE_REMOVE; });
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => { finish(); return GLib.SOURCE_REMOVE; });
 }
 
-const WAYLAND = (() => { try { return Meta.is_wayland_compositor(); } catch (e) { return false; } })();
+// Ende eines Zieh- oder Größenänderungsvorgangs: sofort speichern
+function onGrabEnd(display, win) {
+    if (win instanceof Meta.Window && tracked.has(win)) remember(win);
+    if (saveTimer) save();
+}
 
 function init() {}
 
 function enable() {
     load();
-    displaySignal = global.display.connect("window-created", onCreated);
+    displaySignals = [
+        global.display.connect("window-created", onCreated),
+        global.display.connect("grab-op-end", (d, w) => onGrabEnd(d, w)),
+    ];
     // bereits offene Fenster beobachten (nichts verschieben)
     for (let win of global.display.list_windows(0))
         if (eligible(win)) track(win);
 }
 
 function disable() {
-    if (displaySignal) { global.display.disconnect(displaySignal); displaySignal = 0; }
+    for (let id of displaySignals) { try { global.display.disconnect(id); } catch (e) {} }
+    displaySignals = [];
     for (let win of Array.from(tracked.keys())) untrack(win);
+    settling.clear();
     save();
 }

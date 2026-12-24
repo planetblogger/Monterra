@@ -16,8 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import accents  # noqa: E402
+# accent colours and window buttons: the same modules the installed tools use (tools/)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import accent as accents  # noqa: E402
 
 TMP = Path("/tmp/monterra-accents")
 

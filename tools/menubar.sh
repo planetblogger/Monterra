@@ -87,8 +87,11 @@ cp -r "$ROOT/components/menubar/$UUID" "$DEST"
 for mo in "$DEST"/locale/*/LC_MESSAGES/"$UUID".mo; do
   [ -f "$mo" ] || continue
   lang=$(basename "$(dirname "$(dirname "$mo")")")
-  mkdir -p "$HOME/.local/share/locale/$lang/LC_MESSAGES"
-  cp "$mo" "$HOME/.local/share/locale/$lang/LC_MESSAGES/"
+  dst="$HOME/.local/share/locale/$lang/LC_MESSAGES/$UUID.mo"
+  mkdir -p "$(dirname "$dst")"
+  # nur bei Änderung, und als neue Datei: Cinnamon hält die geladene Übersetzung offen –
+  # überschreiben an derselben Stelle zerstört sonst die Menütexte bis zum nächsten Neustart
+  cmp -s "$mo" "$dst" || { cp "$mo" "$dst.new" && mv -f "$dst.new" "$dst"; }
 done
 [ "$1" = "--files-only" ] && { echo "Monterra Menüleiste kopiert."; exit 0; }
 

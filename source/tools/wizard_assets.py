@@ -14,7 +14,7 @@ import os
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
 PKG = sys.argv[1]
 OUT = os.path.join(PKG, "previews", "wizard")

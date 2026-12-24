@@ -42,7 +42,8 @@ apply() {   # $1 = Name des gewählten GTK-Themes
 
   # Akzentfarbe geändert? Dann Ordner, Firefox, Thunderbird und libadwaita nachziehen
   [ "$(cat "$CONF" 2>/dev/null)" = "$accent" ] && return
-  eval "$(python3 "$DATA/accent.py" "$accent" 2>/dev/null)" || return
+  local values; values="$(python3 "$DATA/accent.py" "$accent" 2>/dev/null)" || return
+  eval "$values"
   echo "$AKZENT_NAME" > "$CONF"
   local it; it="$(gsettings get org.cinnamon.desktop.interface icon-theme | tr -d "'")"
   if [ "${it#Monterra}" != "$it" ] && [ "$it" != "Monterra-Local" ] && [ -d "$HOME/.icons/$AKZENT_FOLDERS" ]; then

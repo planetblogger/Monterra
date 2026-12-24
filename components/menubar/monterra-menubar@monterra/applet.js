@@ -9,7 +9,7 @@ const Main = imports.ui.main;
 const Util = imports.misc.util;
 const GnomeSession = imports.misc.gnomeSession;
 const ScreenSaver = imports.misc.screenSaver;
-const { St, Clutter, Gio, GLib, Cinnamon, CMenu, Meta } = imports.gi;
+const { St, Clutter, Gio, GLib, Cinnamon, CMenu, Meta, Pango } = imports.gi;
 const Gettext = imports.gettext;
 const AppFavorites = imports.ui.appFavorites;
 
@@ -145,7 +145,7 @@ class BarMenu extends PopupMenu.PopupMenu {
 // apps whose name, keywords or description match the query, best matches first
 function findApps(apps, query) {
     const q = decomp(query.trim());
-    if (!q) return [];
+    if (!q || !apps) return [];
     const hits = [];
     for (const app of apps) {
         const name = decomp(app.get_name());
@@ -162,23 +162,33 @@ function findApps(apps, query) {
     return hits.map(h => h[1]);
 }
 
-// one direction of a gaussian blur (two of them = full blur);
-// 25 samples, every second pixel, the step is built into the shader
-function blurEffect(dx, dy) {
-    const sigma = 6.5, taps = 12;
+// one direction of a gaussian blur; dx/dy = one pixel in texture coordinates,
+// sigma and stride in pixels, gain darkens the result. A wide blur samples only every few pixels, so it runs
+// after a narrow one that samples every pixel – otherwise fine detail (window shadows,
+// edges) turns into stripes.
+function blurEffect(dx, dy, sigma, stride, gain = 1) {
+    const taps = Math.max(1, Math.ceil(3 * sigma / stride));
     const w = [];
     let total = 1;
-    for (let i = 1; i <= taps; i++) { w.push(Math.exp(-(i * i) / (2 * sigma * sigma))); total += 2 * w[i - 1]; }
+    for (let i = 1; i <= taps; i++) {
+        const d = i * stride;
+        w.push(Math.exp(-(d * d) / (2 * sigma * sigma)));
+        total += 2 * w[i - 1];
+    }
     const f = v => v.toFixed(7);
     let src = "uniform sampler2D tex;\nvoid main() {\n" +
               "  vec2 uv = cogl_tex_coord_in[0].xy;\n" +
               `  vec2 st = vec2(${f(dx)}, ${f(dy)});\n` +
+              "  vec2 lo = abs(st) * 0.5, hi = vec2(1.0) - abs(st) * 0.5;\n" +
               `  vec4 sum = texture2D(tex, uv) * ${f(1 / total)};\n`;
     for (let i = 1; i <= taps; i++) {
-        const o = (i * 2).toFixed(1);
-        src += `  sum += (texture2D(tex, uv + st * ${o}) + texture2D(tex, uv - st * ${o})) * ${f(w[i - 1] / total)};\n`;
+        const o = (i * stride).toFixed(3);
+        // clamped at the screen edges, so the border does not fade to dark
+        src += `  sum += (texture2D(tex, clamp(uv + st * ${o}, lo, hi)) + texture2D(tex, clamp(uv - st * ${o}, lo, hi))) * ${f(w[i - 1] / total)};\n`;
     }
-    src += "  cogl_color_out = sum * cogl_color_in;\n}\n";
+    // gain < 1 also shades the picture (a separate shading layer on top would be
+    // picked up again by the blur whenever the screen behind it is redrawn)
+    src += `  cogl_color_out = vec4(sum.rgb * ${f(gain)}, sum.a) * cogl_color_in;\n}\n`;
     const effect = new Clutter.ShaderEffect({ shader_type: Clutter.ShaderType.FRAGMENT_SHADER });
     effect.set_shader_source(src);
     effect.set_uniform_value("tex", 0);
@@ -191,12 +201,17 @@ class CenterSearch {
         this._actor = null;
         this._rows = [];
         this._sel = 0;
+        this._blurred = [];
+        this._closedAt = 0;
     }
 
     get isOpen() { return this._actor !== null; }
 
     toggle() {
-        if (this.isOpen) this.close(); else this.open();
+        if (this.isOpen) { this.close(); return; }
+        // Super closes the search on key press; its key release must not open it again
+        if (GLib.get_monotonic_time() - this._closedAt < 400000) return;
+        this.open();
     }
 
     open() {
@@ -214,37 +229,47 @@ class CenterSearch {
         });
         this._actor = actor;
 
-        // blurred picture of the desktop (windows, panels, dock) on every monitor
-        // (the window group itself paints nothing in a clone, so its children are cloned one by one)
-        const sources = [];
-        for (const c of Main.uiGroup.get_children()) {
-            if (!c.visible) continue;
-            if (c === global.window_group) sources.push(...c.get_children().filter(w => w.visible));
-            else if (c.get_width() > 0) sources.push(c);
-        }
-        for (const m of Main.layoutManager.monitors) {
-            const area = new Clutter.Actor({ x: m.x, y: m.y, width: m.width, height: m.height, clip_to_allocation: true });
-            const inner = new Clutter.Actor({ width: m.width, height: m.height });
-            for (const src of sources) {
-                const [sx, sy] = src.get_position();
-                inner.add_child(new Clutter.Clone({ source: src, x: sx - m.x, y: sy - m.y }));
+        // blur the whole desktop in one piece – background, desktop icons, windows, panels,
+        // dock and desklets – by blurring the actor that holds Cinnamon's complete interface;
+        // the search itself sits on the stage above it and stays sharp
+        this._blurred = [];
+        const targets = [Main.uiGroup.get_parent() !== global.stage ? Main.uiGroup.get_parent() : Main.uiGroup];
+        const bottom = global.bottom_window_group;
+        if (bottom && !targets[0].contains(bottom)) targets.unshift(bottom);   // background under Wayland
+        try {
+            const ux = 1 / global.screen_width, uy = 1 / global.screen_height;
+            const shade = dark ? 0.58 : 0.74;
+            for (const t of targets) {
+                // clipped to the screen: the blur then works on exactly the screen picture
+                // (shadows reaching past the edge would enlarge it by an empty border)
+                if (!t.has_clip) {
+                    t.set_clip(0, 0, global.screen_width, global.screen_height);
+                    this._blurred.push([t, null, 0, true]);
+                }
+                // narrow pass (every pixel) + wide pass, each horizontally and vertically
+                for (const e of [blurEffect(ux, 0, 2.2 * scale, 1), blurEffect(0, uy, 2.2 * scale, 1),
+                                 blurEffect(ux, 0, 20 * scale, 3 * scale), blurEffect(0, uy, 20 * scale, 3 * scale, shade)]) {
+                    t.add_effect(e);
+                    this._blurred.push([t, e]);
+                }
+                // Cinnamon redraws only the changed part of the screen (a moving window, its
+                // shadow, a ticking clock). The blur needs the whole picture, otherwise stale
+                // pieces with hard edges stay behind – so any change redraws the whole actor.
+                let pending = false;
+                const id = t.connect("queue-redraw", (actor, origin) => {
+                    if (origin === t || pending) return;
+                    pending = true;
+                    Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+                        pending = false;
+                        if (this._blurred.some(([x]) => x === t)) t.queue_redraw();
+                        return false;
+                    });
+                });
+                this._blurred.push([t, null, id]);
             }
-            area.add_child(inner);
-            try {
-                const px = 1.6 * scale;
-                inner.add_effect(blurEffect(px / m.width, 0));
-                area.add_effect(blurEffect(0, px / m.height));
-            } catch (e) {
-                global.logError("Monterra Menu Bar: blur not available: " + e);
-            }
-            actor.add_child(area);
+        } catch (e) {
+            global.logError("Monterra Menu Bar: blur not available: " + e);
         }
-        // shade
-        actor.add_child(new St.Widget({
-            x: 0, y: 0, width: global.screen_width, height: global.screen_height,
-            style: `background-color: ${dark ? "rgba(0,0,0,0.42)" : "rgba(0,0,0,0.26)"};`,
-        }));
-
         // the search bar
         const width = Math.round(Math.min(680 * scale, mon.width * 0.8));
         const fg = dark ? "#f2f2f4" : "#1d1d22";
@@ -285,10 +310,13 @@ class CenterSearch {
         // centred horizontally; the bar stays in place while the results grow downwards
         box.set_position(Math.round(mon.x + (mon.width - width) / 2), Math.round(mon.y + mon.height * 0.34));
 
-        Main.uiGroup.add_child(actor);
-        Main.uiGroup.set_child_above_sibling(actor, null);
+        global.stage.add_child(actor);
+        global.stage.set_child_above_sibling(actor, null);
         if (!Main.pushModal(actor, undefined, undefined, Cinnamon.ActionMode.POPUP)) {
-            actor.destroy(); this._actor = null; return;
+            this._unblur(this._blurred);
+            actor.destroy();
+            this._actor = null;
+            return;
         }
         this._entry.grab_key_focus();
         this._entry.clutter_text.connect("text-changed", () => this._update());
@@ -304,25 +332,38 @@ class CenterSearch {
     close(then) {
         if (!this.isOpen) return;
         const actor = this._actor;
+        const blurred = this._blurred;
         this._actor = null;
+        this._blurred = [];
         this._rows = [];
+        this._closedAt = GLib.get_monotonic_time();
         Main.popModal(actor);
         actor.ease({
             opacity: 0, duration: 120, mode: Clutter.AnimationMode.EASE_IN_QUAD,
-            onComplete: () => actor.destroy(),
+            onComplete: () => { this._unblur(blurred); actor.destroy(); },
         });
         if (then) then();
     }
 
+    // remove exactly the effects of one opening (a quick re-open has its own)
+    _unblur(list) {
+        for (const [target, effect, signal, clip] of list) {
+            try {
+                if (effect) target.remove_effect(effect);
+                if (signal) target.disconnect(signal);
+                if (clip) target.remove_clip();
+            } catch (e) { /* already gone */ }
+        }
+    }
+
     _update() {
-        const apps = findApps(this._applet._allApps || [], this._entry.get_text()).slice(0, CENTER_LIMIT);
+        const apps = findApps(this._applet._allApps, this._entry.get_text()).slice(0, CENTER_LIMIT);
         this._list.destroy_all_children();
         this._rows = [];
         this._sel = 0;
         const dark = this._dark;
-        const q = this._entry.get_text().trim();
         this._hint.visible = this._entry.get_text() === "";
-        if (!q) { this._list.hide(); return; }
+        if (!this._entry.get_text().trim()) { this._list.hide(); return; }
         this._list.show();
         this._list.add_child(new St.Widget({
             style: `height: 1px; margin: 0 6px 4px 6px; background-color: ${dark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)"};`,
@@ -345,7 +386,7 @@ class CenterSearch {
             let sub = null;
             if (desc) {
                 sub = new St.Label({ text: desc });
-                sub.clutter_text.ellipsize = 3;   // Pango.EllipsizeMode.END
+                sub.clutter_text.ellipsize = Pango.EllipsizeMode.END;
                 text.add_child(sub);
             }
             line.add_child(text);
@@ -403,10 +444,10 @@ class CenterSearch {
             this.close();
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Down: case Clutter.KEY_Tab:
-            this._select((this._sel + 1) % Math.max(1, this._rows.length));
+            if (this._rows.length) this._select((this._sel + 1) % this._rows.length);
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Up: case Clutter.KEY_ISO_Left_Tab:
-            this._select((this._sel - 1 + this._rows.length) % Math.max(1, this._rows.length));
+            if (this._rows.length) this._select((this._sel - 1 + this._rows.length) % this._rows.length);
             return Clutter.EVENT_STOP;
         case Clutter.KEY_Return: case Clutter.KEY_KP_Enter:
             if (this._rows[this._sel]) this._launch(this._rows[this._sel].app);
@@ -474,8 +515,7 @@ class MonterraMenuBar extends Applet.Applet {
         const bg = active ? (dark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.09)") : "transparent";
         const scale = global.ui_scale || 1;
         const h = Math.max(18, Math.round((this._panelHeight || 28) / scale) - 8);
-        return `padding: 0 9px; margin: 0 1px; border-radius: 6px; height: ${h}px; background-color: ${bg};` +
-               (active ? "" : "");
+        return `padding: 0 9px; margin: 0 1px; border-radius: 6px; height: ${h}px; background-color: ${bg};`;
     }
 
     _setActive(button, active) {
@@ -580,7 +620,8 @@ class MonterraMenuBar extends Applet.Applet {
             return Clutter.EVENT_STOP;
         });
         button.connect("enter-event", () => {
-            if (!this.openOnHover || this._anyOpen() || Main.overview && Main.overview.visible) return Clutter.EVENT_PROPAGATE;
+            if (!this.openOnHover || this._anyOpen() || this._center.isOpen ||
+                (Main.overview && Main.overview.visible) || (Main.expo && Main.expo.visible)) return Clutter.EVENT_PROPAGATE;
             this._cancelHover();
             this._hoverTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.max(0, this.hoverDelay), () => {
                 this._hoverTimer = 0;
@@ -664,7 +705,19 @@ class MonterraMenuBar extends Applet.Applet {
         this._systemSection = this._section();
         menu.addMenuItem(this._systemSection);
         const s = this._systemSection;
-        const add = (label, cb) => { const it = new PopupMenu.PopupMenuItem(label); it.connect("activate", cb); s.addMenuItem(it); return it; };
+        const add = (label, cb, iconName) => {
+            let it;
+            if (iconName) {
+                // subtle monochrome icon (symbolic, takes the text colour)
+                it = new PopupMenu.PopupIconMenuItem(label, iconName, St.IconType.SYMBOLIC);
+                if (it._icon) it._icon.opacity = 190;
+            } else {
+                it = new PopupMenu.PopupMenuItem(label);
+            }
+            it.connect("activate", cb);
+            s.addMenuItem(it);
+            return it;
+        };
         const sep = () => s.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
         if (this._searchEntry) sep();
@@ -693,9 +746,9 @@ class MonterraMenuBar extends Applet.Applet {
             add(_("Force Quit…"), () => Util.spawnCommandLine("gnome-system-monitor -p"));
         }
         sep();
-        add(_("Sleep"), () => Util.spawnCommandLine("systemctl suspend"));
-        add(_("Restart…"), () => Util.spawnCommandLine("cinnamon-session-quit --reboot"));
-        add(_("Shut Down…"), () => this._session.ShutdownRemote());
+        add(_("Sleep"), () => Util.spawnCommandLine("systemctl suspend"), "system-suspend-symbolic");
+        add(_("Restart…"), () => Util.spawnCommandLine("cinnamon-session-quit --reboot"), "system-reboot-symbolic");
+        add(_("Shut Down…"), () => this._session.ShutdownRemote(), "system-shutdown-symbolic");
         sep();
         add(_("Lock Screen"), () => this._lock());
         const user = GLib.get_real_name() && GLib.get_real_name() !== "Unknown" ? GLib.get_real_name() : GLib.get_user_name();
@@ -724,14 +777,14 @@ class MonterraMenuBar extends Applet.Applet {
         const id = app.get_id();
         const info = app.get_app_info();
         const file = info && info.get_filename ? info.get_filename() : null;
-            const favs = AppFavorites.getAppFavorites();
-            const dock = global.settings.get_strv("enabled-extensions").some(e => e.startsWith("monterra-dock@monterra"));
-            if (favs.isFavorite(id))
-                add(dock ? _("Remove from Dock") : _("Remove from Favorites"), () => favs.removeFavorite(id));
-            else
-                add(dock ? _("Add to Dock") : _("Add to Favorites"), () => favs.addFavorite(id));
-            if (file && haveCommand("cinnamon-desktop-editor"))
-                add(_("Properties…"), () => Util.spawnCommandLine("cinnamon-desktop-editor -mlauncher -o " + GLib.shell_quote(file)));
+        const favs = AppFavorites.getAppFavorites();
+        const dock = global.settings.get_strv("enabled-extensions").some(e => e.startsWith("monterra-dock@monterra"));
+        if (favs.isFavorite(id))
+            add(dock ? _("Remove from Dock") : _("Remove from Favorites"), () => favs.removeFavorite(id));
+        else
+            add(dock ? _("Add to Dock") : _("Add to Favorites"), () => favs.addFavorite(id));
+        if (file && haveCommand("cinnamon-desktop-editor"))
+            add(_("Properties…"), () => Util.spawnCommandLine("cinnamon-desktop-editor -mlauncher -o " + GLib.shell_quote(file)));
         item.container.addMenuItem(ctx);
         const box = ctx.actor.get_parent();
         if (box && box === item.actor.get_parent()) box.set_child_above_sibling(ctx.actor, item.actor);
@@ -774,7 +827,7 @@ class MonterraMenuBar extends Applet.Applet {
     }
 
     _lock() {
-        // Cinnamon 6.8+ (Linux Mint 27): Bildschirmsperre ist Teil von Cinnamon – X11 und Wayland
+        // Cinnamon 6.8+ (Linux Mint 27): the screen lock is part of Cinnamon – X11 and Wayland
         if (Main.screensaverController && Main.screensaverController.lockScreen) {
             Main.screensaverController.lockScreen(true);
             return;
@@ -789,7 +842,7 @@ class MonterraMenuBar extends Applet.Applet {
     }
 
     _onSearch() {
-        const q = decomp(this._searchEntry.get_text().trim());
+        const q = this._searchEntry.get_text().trim();
         this._closeContext();
         this._results.removeAll();
         this._systemSection.actor.visible = q.length === 0;
@@ -897,18 +950,18 @@ class MonterraMenuBar extends Applet.Applet {
         if (this._center) this._center.close();
         this._cancelHover();
         this._stopWatch();
-        if (this._rebuildId) GLib.source_remove(this._rebuildId);
+        if (this._rebuildId) { GLib.source_remove(this._rebuildId); this._rebuildId = 0; }
         Cinnamon.AppSystem.get_default().disconnect(this._appsysId);
         try { this._tree.disconnect(this._treeId); } catch (e) {}
         this._ifaceSettings.disconnect(this._themeId);
         this._clear();
-        // Bei „Neu laden“ meldet sich die neue Instanz mit derselben ID an, bevor die alte entfernt
-        // wird – dann darf die alte die Einstellungen nicht abmelden (sonst erreicht der Dialog nichts mehr).
+        // On "Reload" the new instance registers with the same ID before the old one is removed –
+        // then the old one must not unregister the settings (the dialog would reach nothing any more)
         try {
             const reg = Main.settingsManager.uuids[UUID];
             if (reg && reg[this.instance_id] === this.settings) this.settings.finalize();
-            else { this.settings.unbindAll && this.settings.unbindAll(); }
-        } catch (e) { /* nichts */ }
+            else if (this.settings.unbindAll) this.settings.unbindAll();
+        } catch (e) { /* nothing to release */ }
     }
 }
 

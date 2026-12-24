@@ -24,8 +24,9 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import accents  # noqa: E402
+# accent colours and window buttons: the same modules the installed tools use (tools/)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import accent as accents  # noqa: E402
 import buttons  # noqa: E402
 
 MINT = Path(sys.argv[1] if len(sys.argv) > 1 else "/home/claude/mint-themes").resolve() / "src" / "Mint-Y"

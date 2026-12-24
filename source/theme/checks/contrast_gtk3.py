@@ -12,8 +12,7 @@ import sys
 import gi
 
 gi.require_version("Gtk", "3.0")
-gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
 
 THEME = sys.argv[1]
 settings = Gtk.Settings.get_default()

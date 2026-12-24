@@ -41,7 +41,9 @@ if [ -z "$FARBE" ]; then
     exit 0
   fi
 fi
-eval "$("$PY" "$HERE/accent.py" "$FARBE")" || exit 1     # setzt AKZENT_NAME, AKZENT_FOLDERS …
+# setzt AKZENT_NAME, AKZENT_FOLDERS … (unbekannte Farbe: Meldung von accent.py, nichts wird geändert)
+VALUES="$("$PY" "$HERE/accent.py" "$FARBE")" || exit 1
+eval "$VALUES"
 
 theme_name() {   # $1 = Monterra | Monterra-Dark, $2 = Akzentfarbe
   if [ "$2" = Blue ]; then echo "$1"; else echo "$1-$2"; fi
@@ -96,11 +98,16 @@ Exec=bash "$DATA/accent-sync.sh"
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 EOF
-if [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && command -v gsettings >/dev/null; then
-  pkill -f "monterra/accent-sync.sh" 2>/dev/null || true
-  (setsid bash "$DATA/accent-sync.sh" >/dev/null 2>&1 &) || true
-fi
-[ "$ONLY_FILES" = 1 ] && exit 0
+# Abgleich (neu) starten – erst nachdem das Theme eingestellt ist: er gleicht beim Start einmal
+# ab und würde sonst die Farbe des noch eingestellten alten Themes zurückschreiben
+start_sync() {
+  if [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && command -v gsettings >/dev/null; then
+    pkill -f "monterra/accent-sync.sh" 2>/dev/null || true
+    (setsid bash "$DATA/accent-sync.sh" >/dev/null 2>&1 &) || true
+  fi
+}
+pkill -f "monterra/accent-sync.sh" 2>/dev/null || true
+[ "$ONLY_FILES" = 1 ] && { start_sync; exit 0; }
 
 # 3) gewähltes Theme einschalten (hell/dunkel wie bisher)
 CUR="$(gsettings get org.cinnamon.desktop.interface gtk-theme | tr -d "'")"
@@ -130,4 +137,5 @@ fi
 if gsettings list-keys org.x.apps.portal 2>/dev/null | grep -qx accent-rgb; then
   gsettings set org.x.apps.portal accent-rgb "$AKZENT_LIGHT" 2>/dev/null || true
 fi
+start_sync
 echo "Akzentfarbe: $AKZENT_NAME (Theme „$NAME“)"

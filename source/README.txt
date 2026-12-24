@@ -4,7 +4,7 @@ This folder is not needed for the installation.
 Build: git clone https://github.com/linuxmint/mint-themes
        pip install libsass pillow numpy scipy   (plus rsvg-convert, xcursorgen)
        python3 theme/build.py /path/to/mint-themes            -> theme/dist (GTK 2/3/4, Cinnamon, libadwaita)
-         (accent colour: MONTERRA_ACCENT=Green python3 theme/build.py …; colour values in theme/accents.py)
+         (accent colour: MONTERRA_ACCENT=Green python3 theme/build.py …; colour values in ../tools/accent.py)
        python3 theme/make_accents.py PACKAGE/themes           (all 13 accent colours: Blue + differences)
        python3 tools/icons.py dist/.icons/Monterra            (incl. settings and panel icons)
        python3 tools/cursors.py dist/.icons/Monterra-Cursor

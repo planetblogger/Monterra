@@ -220,6 +220,17 @@ class DockItem {
             this.menuManager = new PopupMenu.PopupMenuManager({ actor: this.actor });
             this.menu = new PopupMenu.PopupMenu(this.actor, St.Side.BOTTOM);
             this.menu.actor.add_style_class_name("monterra-dock-menu");
+            // Cinnamon puts a bottom menu at the lower screen edge (it only keeps clear of panels),
+            // so it would cover the dock – place it above the dock instead
+            const calc = this.menu._calculatePosition.bind(this.menu);
+            this.menu._calculatePosition = () => {
+                const [x, y] = calc();
+                const box = this.dock.container;
+                if (!box) return [x, y];
+                const [, top] = box.get_transformed_position();
+                const h = this.menu.actor.get_preferred_size()[3];
+                return [x, Math.max(0, Math.min(y, Math.round(top - h - 6 * scale())))];
+            };
             Main.uiGroup.add_child(this.menu.actor);
             this.menu.actor.hide();
             this.menuManager.addMenu(this.menu);
@@ -250,7 +261,7 @@ class DockItem {
         const id = this.app.get_id();
         const favs = AppFavorites.getAppFavorites();
         if (!this.app.is_window_backed()) {
-            const keep = new PopupMenu.PopupMenuItem(favs.isFavorite(id) ? _("Remove from Dock") : _("Keep in Dock"));
+            const keep = new PopupMenu.PopupMenuItem(favs.isFavorite(id) ? _("Remove from Dock") : _("Add to Dock"));
             keep.connect("activate", () => {
                 if (favs.isFavorite(id)) {
                     this.dock.onUnpin(global.settings.get_strv("favorite-apps").indexOf(id));
@@ -427,6 +438,17 @@ class DockSeparator {
             this.menuManager = new PopupMenu.PopupMenuManager({ actor: this.actor });
             this.menu = new PopupMenu.PopupMenu(this.actor, St.Side.BOTTOM);
             this.menu.actor.add_style_class_name("monterra-dock-menu");
+            // Cinnamon puts a bottom menu at the lower screen edge (it only keeps clear of panels),
+            // so it would cover the dock – place it above the dock instead
+            const calc = this.menu._calculatePosition.bind(this.menu);
+            this.menu._calculatePosition = () => {
+                const [x, y] = calc();
+                const box = this.dock.container;
+                if (!box) return [x, y];
+                const [, top] = box.get_transformed_position();
+                const h = this.menu.actor.get_preferred_size()[3];
+                return [x, Math.max(0, Math.min(y, Math.round(top - h - 6 * scale())))];
+            };
             Main.uiGroup.add_child(this.menu.actor);
             this.menu.actor.hide();
             this.menuManager.addMenu(this.menu);
@@ -1346,7 +1368,13 @@ class MonterraDock {
         this.hotEdge.destroy();
         this.label.destroy();
         this.container = null;
-        if (this.settings) this.settings.finalize();
+        // only release the settings if they are still ours (on "Reload" a new instance may already
+        // have registered under the same UUID – unregistering would cut it off from the dialog)
+        try {
+            const reg = Main.settingsManager.uuids[UUID];
+            if (this.settings && (!reg || Object.values(reg).includes(this.settings))) this.settings.finalize();
+            else if (this.settings && this.settings.unbindAll) this.settings.unbindAll();
+        } catch (e) { /* nothing to release */ }
     }
 }
 

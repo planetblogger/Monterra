@@ -301,6 +301,10 @@ if [ "$MODE" = "uninstall" ]; then
     step "$S_UN_WINSIZE" bash "$HERE/tools/window-size.sh" --remove
   [ -f "$HOME/.config/autostart/monterra-automatik.desktop" ] && \
     step "$S_UN_AUTO" bash "$HERE/tools/auto-icons.sh" --remove
+  # selbst gestaltete Symbole gehen mit ~/.icons/Monterra-Local verloren – vorher als Datei sichern
+  # (lässt sich später in der Symbolwerkstatt wieder importieren)
+  [ -s "$HOME/.icons/Monterra-Local/eigene-symbole.txt" ] && \
+    step "$S_UN_ICONS_BACKUP" python3 "$HERE/tools/icon_workshop.py" --export "$HOME/Monterra-eigene-Symbole.monterra-symbole.zip"
   [ -f "$HOME/.local/share/applications/monterra-symbolwerkstatt.desktop" ] && \
     step "$S_UN_WERKST" python3 "$HERE/tools/icon_workshop.py" --remove
   step "$S_UN_APPICONS" python3 "$HERE/tools/app_icons.py" restore
@@ -329,7 +333,7 @@ if [ "$MODE" = "uninstall" ]; then
   [ "$SUDO_OK" = 1 ] && [ -f /usr/share/cinnamon-background-properties/monterra.xml ] && \
     step "$S_UN_WALLPAPERS" sudo bash "$HERE/tools/wallpapers.sh" --remove
   pkill -f "monterra/(accent|akzent)-sync[.]sh" 2>/dev/null   # Abgleich beenden (eigener Aufruf, damit pkill den Schritt nicht selbst trifft)
-  step "$S_UN_FILES" bash -c 'rm -rf ~/.themes/Monterra ~/.themes/Monterra-* ~/.config/autostart/monterra-accent-sync.desktop ~/.config/autostart/monterra-akzent-sync.desktop ~/.local/share/monterra/accent-sync.sh ~/.local/share/monterra/accent.py ~/.local/share/monterra/akzent-sync.sh ~/.local/share/monterra/akzent.py ~/.config/monterra-paket.conf ~/.icons/Monterra ~/.icons/Monterra-* ~/.config/monterra-buttons.conf ~/.config/monterra-buttons-side.conf ~/.config/monterra-akzent.conf ~/.config/monterra-sprache.conf ~/.config/monterra-firefox.conf ~/.local/share/monterra/ausstehend'
+  step "$S_UN_FILES" bash -c 'rm -rf ~/.themes/Monterra ~/.themes/Monterra-* ~/.config/autostart/monterra-accent-sync.desktop ~/.config/autostart/monterra-akzent-sync.desktop ~/.local/share/monterra ~/.config/monterra ~/.config/cinnamon/spices/monterra-*@monterra ~/.config/monterra-paket.conf ~/.icons/Monterra ~/.icons/Monterra-* ~/.config/monterra-buttons.conf ~/.config/monterra-buttons-side.conf ~/.config/monterra-akzent.conf ~/.config/monterra-sprache.conf ~/.config/monterra-firefox.conf'
   restart_cinnamon
   if [ ${#FAILED[@]} -eq 0 ]; then info "$S_UN_DONE"; else failed_report; fi
   [ "$UI" = "answers" ] && { [ ${#FAILED[@]} -eq 0 ] && echo "@@DONE ok" || echo "@@DONE failed"; }
@@ -353,9 +357,16 @@ match_accent() {   # $1 = Motiv-Schlüssel oder keep
 HAS_WIN=off
 { [ -d "$HOME/.local/share/cinnamon/extensions/monterra-window-shadows@monterra" ] || [ -d "$HOME/.local/share/cinnamon/extensions/monterra-fenster@monterra" ]; } && HAS_WIN=on
 
+# Vorbelegung: bei einer Aktualisierung die bisherige Wahl
+CUR_VAR=light
+case "$(gsettings get org.cinnamon.desktop.interface gtk-theme 2>/dev/null)" in *[Dd]ark*) CUR_VAR=dark ;; esac
+CUR_WALL=sky
+cur_motif="$(gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null | sed -n 's/.*Monterra-\([A-Za-z]*\)-\(Light\|Dark\)\.jpg.*/\1/p' | tr A-Z a-z)"
+for m in "${MOTIF_KEYS[@]}"; do [ "$m" = "$cur_motif" ] && CUR_WALL="$m"; done
+
 # ================================================================== QUESTIONS
 if [ "$UI" != "answers" ]; then
-VARIANT=$(radio light "$S_Q_VARIANT" \
+VARIANT=$(radio "$CUR_VAR" "$S_Q_VARIANT" \
   light "$S_VARIANT_LIGHT" \
   dark  "$S_VARIANT_DARK") || abort
 
@@ -375,11 +386,11 @@ if [ "$HAS_PICK" = 1 ]; then
     args+=("${MOTIF_KEYS[$i]}" "$PV/motif-$m-$VS.png" "${S_MOTIFS[$i]}")
   done
   args+=(keep "$PV/motif-keep-$VS.png" "$S_WALL_KEEP")
-  WALL=$(pick sky "$S_Q_WALL" 4 "${args[@]}") || abort
+  WALL=$(pick "$CUR_WALL" "$S_Q_WALL" 4 "${args[@]}") || abort
 else
   args=()
   for i in "${!MOTIF_KEYS[@]}"; do args+=("${MOTIF_KEYS[$i]}" "${S_MOTIFS[$i]}"); done
-  WALL=$(radio sky "$S_Q_WALL" "${args[@]}" keep "$S_WALL_KEEP") || abort
+  WALL=$(radio "$CUR_WALL" "$S_Q_WALL" "${args[@]}" keep "$S_WALL_KEEP") || abort
 fi
 [ -n "$WALL" ] || abort
 
@@ -563,5 +574,11 @@ fi
 echo; echo "▶ $S_I_RESTART"
 restart_cinnamon
 
-if [ ${#FAILED[@]} -eq 0 ]; then info "$S_I_DONE"; else failed_report; fi
+DONE_MSG="$S_I_DONE_HEAD"
+if has splash && has login; then DONE_MSG="$DONE_MSG\n\n$S_I_DONE_BOTH"
+elif has splash; then DONE_MSG="$DONE_MSG\n\n$S_I_DONE_SPLASH"
+elif has login; then DONE_MSG="$DONE_MSG\n\n$S_I_DONE_LOGIN"; fi
+{ has firefox || has thunderb; } && DONE_MSG="$DONE_MSG\n$S_I_DONE_MOZ"
+DONE_MSG="$DONE_MSG\n\n$S_I_DONE_TAIL"
+if [ ${#FAILED[@]} -eq 0 ]; then info "$DONE_MSG"; else failed_report; fi
 [ "$UI" = "answers" ] && { [ ${#FAILED[@]} -eq 0 ] && echo "@@DONE ok" || echo "@@DONE failed"; }

@@ -2,7 +2,7 @@
   "uuid": "monterra-window-size@monterra",
   "name": "Monterra Window Size",
   "description": "Remembers the size and position of each app's window and restores them the next time it opens.",
-  "version": "1.3",
+  "version": "1.4",
   "cinnamon-version": [
     "5.8",
     "6.0",
@@ -12,5 +12,6 @@
     "6.8"
   ],
   "max-instances": 1,
-  "author": "Monterra"
+  "author": "Monterra",
+  "url": "https://github.com/planetblogger/Monterra"
 }

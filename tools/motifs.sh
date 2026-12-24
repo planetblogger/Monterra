@@ -6,8 +6,6 @@
 #   Jungle    Green + Teal + Cyan
 #   Silk      Grey + Graphite
 #   Blossom   Purple + Pink
-MOTIFS="Sky Desert Mars Jungle Silk Blossom"
-
 # motif_of NAME -> Motiv (nimmt Motiv- und Farbnamen auf Englisch, Deutsch und Spanisch an,
 # auch die deutschen Namen früherer Versionen); leer = unbekannt
 motif_of() {

@@ -39,7 +39,7 @@ PY
 if [ "$1" = "--remove" ]; then
   edit_list remove enabled-extensions "$UUID"
   edit_list remove enabled-extensions "$OLD_UUID"
-  rm -rf "$DEST" "$(dirname "$DEST")/$OLD_UUID"
+  rm -rf "$DEST" "$(dirname "$DEST")/${OLD_UUID:?}"
   rm -f "$HOME"/.local/share/locale/*/LC_MESSAGES/"$UUID".mo "$HOME/.config/monterra/fenstergroessen.json"
   echo "Monterra Fenstergröße entfernt."
   exit 0
@@ -60,7 +60,7 @@ for mo in "$DEST"/locale/*/LC_MESSAGES/"$UUID".mo; do
 done
 # frühere Fassung mit deutschem Namen ablösen
 edit_list remove enabled-extensions "$OLD_UUID"
-rm -rf "$(dirname "$DEST")/$OLD_UUID"
+rm -rf "$(dirname "$DEST")/${OLD_UUID:?}"
 # bei einem Update: einmal aus- und wieder einschalten, damit Cinnamon die neue Fassung lädt
 edit_list remove enabled-extensions "$UUID"
 sleep 0.5

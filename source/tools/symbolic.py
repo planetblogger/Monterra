@@ -107,7 +107,7 @@ def battery(pct, charging=False, charged=False, missing=False):
     if charging or charged:
         bolt = '<path d="M8.6 4.6 L5.4 8.6 H7.4 L6.6 11.4 L9.8 7.3 H7.8 Z"/>'
         if charged:
-            lvl = f'<rect x="2.6" y="5.6" width="10" height="4.8" rx="0.6" opacity="0.45"/>'
+            lvl = '<rect x="2.6" y="5.6" width="10" height="4.8" rx="0.6" opacity="0.45"/>'
     return svg(outline + lvl + bolt)
 
 

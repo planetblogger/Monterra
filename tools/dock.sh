@@ -64,8 +64,11 @@ cp -r "$ROOT/components/dock/$UUID" "$DEST"
 for mo in "$DEST"/locale/*/LC_MESSAGES/"$UUID".mo; do
   [ -f "$mo" ] || continue
   lang=$(basename "$(dirname "$(dirname "$mo")")")
-  mkdir -p "$HOME/.local/share/locale/$lang/LC_MESSAGES"
-  cp "$mo" "$HOME/.local/share/locale/$lang/LC_MESSAGES/"
+  dst="$HOME/.local/share/locale/$lang/LC_MESSAGES/$UUID.mo"
+  mkdir -p "$(dirname "$dst")"
+  # nur bei Änderung, und als neue Datei: Cinnamon hält die geladene Übersetzung offen –
+  # überschreiben an derselben Stelle zerstört sonst die Menütexte bis zum nächsten Neustart
+  cmp -s "$mo" "$dst" || { cp "$mo" "$dst.new" && mv -f "$dst.new" "$dst"; }
 done
 
 # 2) Optional: untere Panels entfernen (Dock übernimmt deren Aufgabe)
@@ -102,7 +105,7 @@ edit_list add enabled-extensions "$UUID"
 
 echo
 echo "Fertig. Das Monterra Dock erscheint unten in der Bildschirmmitte."
-echo "Programme anheften: Rechtsklick auf ein Symbol im Dock → „Im Dock behalten“"
+echo "Programme anheften: Rechtsklick auf ein Symbol im Dock → „Dem Dock hinzufügen“"
 echo "                    oder im Menü Rechtsklick → „Zu Favoriten hinzufügen“."
 echo "Einstellungen:      Rechtsklick auf ein Symbol → „Dock-Einstellungen …“"
 echo "Entfernen:          bash tools/dock.sh --remove"
