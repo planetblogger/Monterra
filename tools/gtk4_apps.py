@@ -14,6 +14,7 @@ Flatpak programs only see this file and ~/.themes / ~/.icons when they are allow
 what the Flatpak override does (read-only). GTK 3 and Electron programs in a Flatpak (e.g.
 Vacuum Tube) then also find the Monterra theme.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -26,6 +27,8 @@ CONF = HOME / ".config/monterra-buttons.conf"
 START = "/* monterra-gtk4 – Anfang (von Monterra verwaltet) */"
 END = "/* monterra-gtk4 – Ende */"
 FLATPAK_PATHS = ["~/.themes:ro", "~/.icons:ro", "xdg-config/gtk-4.0:ro", "xdg-config/gtk-3.0:ro"]
+FLATPAK_DIR = Path(os.environ.get("FLATPAK_USER_DIR") or
+                   Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "flatpak")
 
 COLORS = {"close": ("#FF5F57", "#E0443E"), "minimize": ("#FEBC2E", "#DEA123"), "maximize": ("#28C840", "#1AAB29")}
 
@@ -93,12 +96,47 @@ def remove_css():
         CSS.unlink()
 
 
-def flatpak(on):
+def flatpak_allow():
     if not shutil.which("flatpak"):
         return False
-    opt = "--filesystem=" if on else "--nofilesystem="
-    args = ["flatpak", "override", "--user"] + [opt + p for p in FLATPAK_PATHS]
+    args = ["flatpak", "override", "--user"] + ["--filesystem=" + p for p in FLATPAK_PATHS]
     return subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def without_monterra(text):
+    """The override file without the Monterra entries; everything else stays as it is.
+    Flatpak has no option for this: --nofilesystem does not take a permission back, it forbids the folder –
+    up to 1.7.2 that kept every other theme from Flatpak programs, so these entries go as well."""
+    allowed = set(FLATPAK_PATHS)
+    forbidden = {"!" + p.removesuffix(":ro") for p in FLATPAK_PATHS}
+
+    def line(m):
+        have = [e for e in m.group(1).split(";") if e]
+        for ours in (allowed, forbidden):        # only complete sets are from Monterra
+            if ours <= set(have):
+                have = [e for e in have if e not in ours]
+        return "filesystems=" + ";".join(have) + ";\n" if have else ""
+
+    return re.sub(r"^filesystems=(.*)(?:\n|\Z)", line, text, flags=re.M)
+
+
+def flatpak_reset():
+    path = FLATPAK_DIR / "overrides/global"
+    try:
+        old = path.read_text()
+        new = without_monterra(old)
+        if new == old:
+            return
+        if new.strip() in ("", "[Context]"):
+            path.unlink()
+            return
+        path = path.resolve()
+        tmp = path.with_name(path.name + ".monterra-new")
+        tmp.write_text(new)
+        shutil.copymode(path, tmp)
+        tmp.replace(path)
+    except FileNotFoundError:
+        pass
 
 
 def main(argv):
@@ -106,12 +144,12 @@ def main(argv):
     if cmd == "apply":
         size = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else size_from_conf()
         write_css(size)
-        fp = flatpak(True)
+        fp = flatpak_allow()
         print(f"GTK-4-Programme: Monterra-Fensterknöpfe ({size} px) in {CSS}"
               + ("; Flatpak-Programme dürfen Monterra lesen." if fp else "."))
     elif cmd == "remove":
         remove_css()
-        flatpak(False)
+        flatpak_reset()
         print("Monterra-Einstellungen für GTK-4- und Flatpak-Programme entfernt.")
     else:
         print(__doc__)
