@@ -106,3 +106,6 @@ msgstr "Atajo de teclado para la búsqueda de apps"
 
 msgid "Show the app search in the middle of the screen (the desktop is blurred and shaded)"
 msgstr "Mostrar la búsqueda de apps en el centro de la pantalla (el escritorio se difumina y oscurece)"
+
+msgid "Transparency of the drop-down menus (blurred behind, 0 = opaque)"
+msgstr "Transparencia de los menús desplegables (fondo difuminado, 0 = opaco)"

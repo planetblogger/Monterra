@@ -34,6 +34,15 @@
     "default": true,
     "description": "Show the app search in the middle of the screen (the desktop is blurred and shaded)"
   },
+  "menu-glass": {
+    "type": "scale",
+    "default": 25,
+    "min": 0,
+    "max": 60,
+    "step": 5,
+    "units": "%",
+    "description": "Transparency of the drop-down menus (blurred behind, 0 = opaque)"
+  },
   "head-content": {
     "type": "header",
     "description": "Content"

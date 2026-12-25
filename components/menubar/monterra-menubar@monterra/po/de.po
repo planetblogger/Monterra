@@ -106,3 +106,6 @@ msgstr "Tastenkürzel für die App-Suche"
 
 msgid "Show the app search in the middle of the screen (the desktop is blurred and shaded)"
 msgstr "App-Suche in der Bildschirmmitte zeigen (der Schreibtisch wird unscharf und abgedunkelt)"
+
+msgid "Transparency of the drop-down menus (blurred behind, 0 = opaque)"
+msgstr "Transparenz der Aufklappmenüs (dahinter unscharf, 0 = deckend)"

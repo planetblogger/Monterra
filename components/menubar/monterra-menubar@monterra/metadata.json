@@ -2,7 +2,7 @@
   "uuid": "monterra-menubar@monterra",
   "name": "Monterra Menu Bar",
   "description": "Classic menu bar: the Monterra logo opens the system menu, followed by one drop-down menu per app category. Opens on hover; Super shows an app search in the middle of the screen.",
-  "version": "1.2.1",
+  "version": "1.3",
   "max-instances": 1,
   "cinnamon-version": [
     "5.8",

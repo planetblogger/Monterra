@@ -9,7 +9,7 @@ const Main = imports.ui.main;
 const Util = imports.misc.util;
 const GnomeSession = imports.misc.gnomeSession;
 const ScreenSaver = imports.misc.screenSaver;
-const { St, Clutter, Gio, GLib, Cinnamon, CMenu, Meta, Pango } = imports.gi;
+const { St, Clutter, Gio, GLib, GObject, Cinnamon, CMenu, Meta, Pango } = imports.gi;
 const Gettext = imports.gettext;
 const AppFavorites = imports.ui.appFavorites;
 
@@ -131,12 +131,254 @@ function roundItem(item) {
 }
 
 class BarMenu extends PopupMenu.PopupMenu {
-    constructor(sourceActor, orientation) {
+    constructor(sourceActor, orientation, applet) {
         super(sourceActor, orientation);
         this.actor.add_style_class_name("monterra-menubar-menu");
         this.box.set_style("padding-left: 6px; padding-right: 6px;");
         Main.uiGroup.add_actor(this.actor);
         this.actor.hide();
+        this._glass = null;
+        this.connect("open-state-changed", (m, open) => {
+            if (open) this._glassOn(applet.menuGlass);
+            else this._glassOff();
+        });
+    }
+
+    // see-through background: the menu's own colour with the chosen transparency,
+    // a blurred copy of what lies behind it underneath
+    _glassOn(percent) {
+        this._glassOff();
+        if (!(percent > 0)) return;
+        this.actor.set_style(null);                     // the theme's colour, not our last one
+        const node = this.actor.get_theme_node();
+        const c = node.get_background_color();
+        const radius = Math.max(...[St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMRIGHT, St.Corner.BOTTOMLEFT]
+            .map(k => node.get_border_radius(k)));
+        const alpha = Math.max(0, Math.min(1, (c.alpha / 255) * (1 - percent / 100)));
+        this.actor.set_style(`background-color: rgba(${c.red},${c.green},${c.blue},${alpha.toFixed(3)});`);
+        try {
+            this._glass = new MenuGlass(this.actor, radius);
+        } catch (e) {
+            global.logError("Monterra Menu Bar: menu blur not available: " + e);
+            this._glass = null;
+        }
+    }
+
+    _glassOff() {
+        if (this._glass) { this._glass.close(); this._glass = null; }
+        this.actor.set_style(null);
+    }
+
+    destroy() {
+        this._glassOff();
+        super.destroy();
+    }
+}
+
+// ---------------------------------------------------------------- blur behind the drop-down menus
+// (same technique as the Monterra Files blur: a blurred copy of everything below the menu,
+// live while the menu is open, drawn again only when something down there changes)
+
+// An effect without effect. Cinnamon leaves out the parts of a window that are covered –
+// the copies would get holes there. It does not do so for windows with an effect.
+let WholeEffect = null;
+function wholeEffect() {
+    if (!WholeEffect)
+        WholeEffect = GObject.registerClass({ GTypeName: "MonterraMenuWhole" + GLib.get_monotonic_time() },
+            class extends Clutter.Effect {});
+    return new WholeEffect();
+}
+
+// one direction of a gaussian blur, 25 samples; the last pass also rounds the corners
+function glassShader(corners) {
+    const sigma = 6.5, taps = 12, w = [];
+    let total = 1;
+    for (let i = 1; i <= taps; i++) {
+        w.push(Math.exp(-(i * i) / (2 * sigma * sigma)));
+        total += 2 * w[i - 1];
+    }
+    const f = v => v.toFixed(7);
+    let src = "uniform sampler2D tex;\nuniform float dx;\nuniform float dy;\n" +
+              "uniform float aw;\nuniform float ah;\nuniform float r;\nvoid main() {\n" +
+              "  vec2 uv = cogl_tex_coord_in[0].xy;\n  vec2 st = vec2(dx, dy);\n" +
+              // the outermost pixels of an effect's picture are transparent: stay away from them
+              "  vec2 a = 3.0 / vec2(aw, ah);\n  vec2 b = 1.0 - a;\n" +
+              `  vec4 sum = texture2D(tex, clamp(uv, a, b)) * ${f(1 / total)};\n`;
+    for (let i = 1; i <= taps; i++) {
+        const o = (i * 2).toFixed(1);
+        src += `  sum += (texture2D(tex, clamp(uv + st * ${o}, a, b)) + ` +
+               `texture2D(tex, clamp(uv - st * ${o}, a, b))) * ${f(w[i - 1] / total)};\n`;
+    }
+    if (corners)
+        // last round: everything behind a menu is opaque desktop, so the copy is opaque too.
+        // (Wayland windows may carry no usable alpha – their copy would let the real window
+        // shine through.) Then the rounded corners.
+        src += "  sum = vec4(sum.rgb, 1.0);\n" +
+               "  vec2 q = abs(uv - 0.5) * vec2(aw, ah) - vec2(aw, ah) * 0.5 + r;\n" +
+               "  sum *= clamp(0.5 + r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0), 0.0, 1.0);\n";
+    return src + "  cogl_color_out = sum * cogl_color_in;\n}\n";
+}
+
+function glassPass(corners) {
+    const e = new Clutter.ShaderEffect({ shader_type: Clutter.ShaderType.FRAGMENT_SHADER });
+    e.set_shader_source(glassShader(corners));
+    e.set_uniform_value("tex", 0);
+    return e;
+}
+
+function realUniform(effect, name, v) {     // a whole number would arrive as an integer
+    const g = new GObject.Value();
+    g.init(GObject.TYPE_FLOAT);
+    g.set_float(v);
+    effect.set_uniform_value(name, g);
+}
+
+const GLASS_STEPS = [1.0, 2.8];             // a fine and a coarse round, each across and down
+
+class MenuGlass {
+    constructor(menuActor, radius) {
+        this.menu = menuActor;
+        this.radius = radius;
+        this.copies = [];
+        this.copySigs = [];
+        this.whole = [];
+        this.sigs = [];
+        this.layers = [];
+        for (let n = 0; n < GLASS_STEPS.length * 2; n++) {
+            const l = { actor: new Clutter.Actor({ clip_to_allocation: true }), effect: glassPass(n === GLASS_STEPS.length * 2 - 1) };
+            l.actor.add_effect(l.effect);
+            if (n) l.actor.add_child(this.layers[n - 1].actor);
+            this.layers.push(l);
+        }
+        this.inner = this.layers[0].actor;
+        this.area = this.layers[this.layers.length - 1].actor;
+        this.area.reactive = false;
+        // a change at one spot changes the blur all around it: draw the whole area again
+        this.area.connect("queue-redraw", (a, origin) => {
+            if (origin !== a) a.queue_redraw();
+            return false;
+        });
+        Main.uiGroup.insert_child_below(this.area, this.menu);
+        this.collect();
+        const on = (o, sig, fn) => this.sigs.push([o, o.connect(sig, fn)]);
+        on(this.menu, "notify::allocation", () => this.place());
+        on(this.menu, "notify::opacity", () => { this.area.opacity = this.menu.opacity; });
+        on(this.menu, "notify::visible", () => { this.area.visible = this.menu.visible; });
+        on(global.display, "restacked", () => this.collect());
+        this.area.opacity = this.menu.opacity;
+        this.place();
+        // Under Wayland a change inside a window does not always reach the blurred copy –
+        // while the menu is open the copy is renewed a few times per second (a small area)
+        this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+            this.layers.forEach(l => l.actor.queue_redraw());
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    // since Cinnamon 6.8 the desktop pictures lie in a group of their own inside the window group
+    walls() {
+        const pics = global.get_background_actors ? global.get_background_actors() : [];
+        return [...new Set(pics.map(p => p.get_parent()))].filter(g => g && g !== global.window_group);
+    }
+
+    // everything below the menu, from bottom to top. Window groups are never copied as a
+    // whole (a copy of one paints nothing, or paints the real windows on top under Wayland) –
+    // their windows are copied one by one, and so are the desktop pictures (Cinnamon 6.8).
+    below() {
+        const out = [], walls = this.walls();
+        const add = (a) => {
+            if (!a || !a.visible) return;
+            if (a instanceof Meta.WindowGroup || walls.includes(a)) a.get_children().forEach(add);
+            else if (a.get_width() > 0 && a.get_height() > 0) out.push(a);
+        };
+        for (const g of [global.bottom_window_group, global.desklet_container])
+            if (g && !Main.uiGroup.contains(g)) add(g);          // only if not reached below anyway
+        for (const c of Main.uiGroup.get_children()) {
+            if (c === this.area || c === this.menu) break;
+            add(c);
+        }
+        return out;
+    }
+
+    collect() {
+        this.copies.forEach(c => c.destroy());
+        this.whole.forEach(([a, e]) => { try { a.remove_effect(e); } catch (err) { /* gone */ } });
+        this.copies = [];
+        this.whole = [];
+        this.copySigs.forEach(([o, id]) => { try { o.disconnect(id); } catch (err) { /* gone */ } });
+        this.copySigs = [];
+        for (const src of this.below()) {
+            const clone = new Clutter.Clone({ source: src });
+            this.inner.add_child(clone);
+            this.copies.push(clone);
+            this.copySigs.push([src, src.connect("notify::allocation", () => this.placeCopy(clone))]);
+            // windows must be painted whole for their copies
+            if (src.meta_window || src.get_parent() instanceof Meta.WindowGroup) {
+                const e = wholeEffect();
+                src.add_effect(e);
+                this.whole.push([src, e]);
+            }
+        }
+        this.place();
+    }
+
+    place() {
+        if (this.menu.is_finalized && this.menu.is_finalized()) return;
+        const [x, y] = this.menu.get_position();
+        const [w, h] = this.menu.get_size();
+        if (w < 2 || h < 2) return;
+        this.area.set_position(Math.round(x), Math.round(y));
+        if (this.w !== w || this.h !== h) {
+            [this.w, this.h] = [w, h];
+            this.layers.forEach(l => l.actor.set_size(w, h));
+        }
+        const s = global.ui_scale || 1;
+        this.layers.forEach((l, n) => {
+            const step = GLASS_STEPS[n >> 1] * s;
+            realUniform(l.effect, "dx", n % 2 ? 0 : step / w);
+            realUniform(l.effect, "dy", n % 2 ? step / h : 0);
+            realUniform(l.effect, "aw", w);
+            realUniform(l.effect, "ah", h);
+        });
+        realUniform(this.layers[this.layers.length - 1].effect, "r", this.radius);
+        this.x = Math.round(x); this.y = Math.round(y);
+        this.copies.forEach(c => this.placeCopy(c));
+        this.refresh();
+    }
+
+    // Each blur round keeps its last picture until its own actor is redrawn – so every round
+    // is redrawn before the next frame.
+    refresh() {
+        if (this.laterId) return;
+        this.laterId = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this.laterId = 0;
+            this.layers.forEach(l => l.actor.queue_redraw());
+            return false;
+        });
+    }
+
+    // the copies show the screen at the menu's place; positions are added up along the
+    // parents (the transformed position can still be the old one right after a move)
+    placeCopy(c) {
+        if (this.x === undefined) return;
+        let sx = 0, sy = 0;
+        for (let a = c.source; a && a !== Main.uiGroup && a !== global.stage; a = a.get_parent()) {
+            sx += a.x + a.translation_x;
+            sy += a.y + a.translation_y;
+        }
+        c.set_position(Math.round(sx - this.x), Math.round(sy - this.y));
+    }
+
+    close() {
+        this.sigs.concat(this.copySigs).forEach(([o, id]) => { try { o.disconnect(id); } catch (e) { /* gone */ } });
+        this.sigs = [];
+        this.copySigs = [];
+        if (this.timer) { GLib.source_remove(this.timer); this.timer = 0; }
+        if (this.laterId) { Meta.later_remove(this.laterId); this.laterId = 0; }
+        this.whole.forEach(([a, e]) => { try { a.remove_effect(e); } catch (err) { /* gone */ } });
+        this.whole = [];
+        this.area.destroy();
+        this.copies = [];
     }
 }
 
@@ -479,6 +721,7 @@ class MonterraMenuBar extends Applet.Applet {
         this.settings.bind("show-search", "showSearch", () => this._queueRebuild());
         this.settings.bind("overlay-key", "overlayKey", () => this._updateKeybinding());
         this.settings.bind("center-search", "centerSearch");
+        this.settings.bind("menu-glass", "menuGlass");
         this._center = new CenterSearch(this);
 
         this.menuManager = new PopupMenu.PopupMenuManager(this);
@@ -595,7 +838,7 @@ class MonterraMenuBar extends Applet.Applet {
     }
 
     _addMenu(button) {
-        const menu = new BarMenu(button, this._orient);
+        const menu = new BarMenu(button, this._orient, this);
         this.menuManager.addMenu(menu);
         const item = { button, menu };
         this._items.push(item);
