@@ -75,9 +75,9 @@ TR = {
     "Web-App": ("Web app", "Aplicación web"),
     "Alle selbst erstellten und importierten Symbole": ("All icons you made or imported", "Todos los iconos creados o importados"),
     "Selbst erstellte und importierte Programmsymbole": ("App icons you made or imported", "Iconos de aplicaciones creados o importados"),
-    "Änderungen erscheinen im Menü nach wenigen Sekunden, im Panel und Dock nach Alt+F2 → r (Cinnamon neu laden).": (
-        "Changes show up in the menu after a few seconds, in the panel and dock after Alt+F2 → r (reload Cinnamon).",
-        "Los cambios aparecen en el menú tras unos segundos, en el panel y el dock tras Alt+F2 → r (recargar Cinnamon)."),
+    "Änderungen erscheinen im Menü nach wenigen Sekunden, im Panel spätestens nach dem nächsten Anmelden.": (
+        "Changes show up in the menu after a few seconds, in the panel after the next login at the latest.",
+        "Los cambios aparecen en el menú tras unos segundos, en el panel, como tarde, tras el próximo inicio de sesión."),
     "Noch keine eigenen Symbole. Gestalte ein Symbol und wähle „Für Programm verwenden …“ – oder importiere eine Export-Datei.": (
         "No icons of your own yet. Design an icon and choose “Use for app …” – or import an export file.",
         "Aún no hay iconos propios. Diseña un icono y elige «Usar para una aplicación …», o importa un archivo exportado."),
@@ -184,9 +184,9 @@ TR = {
         "Estas aplicaciones (todavía) no están instaladas aquí: {apps}. Si la automatización de Monterra está "
         "activada, recibirán su icono al instalarse; si no, vuelve a importar después.\n\n"),
     "{n} Programmsymbole übernommen.": ("{n} app icons applied.", "{n} iconos de aplicaciones aplicados."),
-    "Im Menü erscheinen sie nach wenigen Sekunden, im Panel/Dock nach Alt+F2 → r.": (
-        "They appear in the menu after a few seconds, in the panel/dock after Alt+F2 → r.",
-        "Aparecen en el menú tras unos segundos y en el panel/dock tras Alt+F2 → r."),
+    "Im Menü erscheinen sie nach wenigen Sekunden, im Panel spätestens nach dem nächsten Anmelden.": (
+        "They appear in the menu after a few seconds, in the panel after the next login at the latest.",
+        "Aparecen en el menú tras unos segundos y en el panel, como tarde, tras el próximo inicio de sesión."),
     "Bitte zuerst ein Symbol wählen oder eine Bildvorlage laden.": (
         "Please pick a symbol or load a template image first.",
         "Primero elige un símbolo o carga una imagen de plantilla."),
@@ -202,11 +202,11 @@ TR = {
                                                    "No se pudo aplicar el símbolo."),
     "„{app}“ hat jetzt das neue Symbol.": ("“{app}” now has the new icon.", "«{app}» ya tiene el nuevo icono."),
     "Gespeichert als {name}. Im Menü erscheint es nach wenigen Sekunden, "
-    "im Panel/Dock nach Alt+F2 → r (Cinnamon neu laden).": (
+    "im Panel spätestens nach dem nächsten Anmelden.": (
         "Saved as {name}. It appears in the menu after a few seconds, "
-        "in the panel/dock after Alt+F2 → r (reload Cinnamon).",
+        "in the panel after the next login at the latest.",
         "Guardado como {name}. Aparece en el menú tras unos segundos "
-        "y en el panel/dock tras Alt+F2 → r (recargar Cinnamon)."),
+        "y en el panel, como tarde, tras el próximo inicio de sesión."),
     # Kommandozeile
     "Symbolwerkstatt ist jetzt im Menü unter „Grafik“ zu finden.": (
         "Icon Workshop is now in the menu under “Graphics”.",
@@ -215,9 +215,9 @@ TR = {
         "Icon Workshop removed from the menu. Icons you created stay in place.",
         "Taller de iconos eliminado del menú. Los iconos ya creados se conservan."),
     "Reparatur nicht möglich: {e}": ("Repair not possible: {e}", "No se pudo reparar: {e}"),
-    "Eigene Symbole jetzt aktiv für: {apps} (im Panel/Dock nach Alt+F2 → r)": (
-        "Custom icons now active for: {apps} (in the panel/dock after Alt+F2 → r)",
-        "Iconos propios activos ahora para: {apps} (en el panel/dock tras Alt+F2 → r)"),
+    "Eigene Symbole jetzt aktiv für: {apps} (im Panel nach dem nächsten Anmelden)": (
+        "Custom icons now active for: {apps} (in the panel after the next login)",
+        "Iconos propios activos ahora para: {apps} (en el panel tras el próximo inicio de sesión)"),
     "Alle eigenen Programmsymbole sind richtig zugeordnet.": ("All custom app icons are assigned correctly.",
                                                               "Todos los iconos propios están bien asignados."),
     "{n} eigene Programmsymbole exportiert nach {dest}": ("{n} custom app icons exported to {dest}",
@@ -1660,7 +1660,7 @@ class Werkstatt(Gtk.ApplicationWindow):
                       "eingeschaltet, bekommen sie ihr Symbol nach der Installation von selbst – sonst danach einfach "
                       "noch einmal importieren.\n\n", apps=", ".join(missing))
         self.message(_("{n} Programmsymbole übernommen.", n=n),
-                     extra + _("Im Menü erscheinen sie nach wenigen Sekunden, im Panel/Dock nach Alt+F2 → r."))
+                     extra + _("Im Menü erscheinen sie nach wenigen Sekunden, im Panel spätestens nach dem nächsten Anmelden."))
 
     def message(self, text, secondary=None, kind=Gtk.MessageType.INFO):
         d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=kind,
@@ -1685,7 +1685,7 @@ class Werkstatt(Gtk.ApplicationWindow):
             return
         self.message(_("„{app}“ hat jetzt das neue Symbol.", app=app_name),
                      _("Gespeichert als {name}. Im Menü erscheint es nach wenigen Sekunden, "
-                       "im Panel/Dock nach Alt+F2 → r (Cinnamon neu laden).", name=name))
+                       "im Panel spätestens nach dem nächsten Anmelden.", name=name))
 
     def choose_app(self, parent):
         """Dialog with all installed programs. Returns (title, icon, desktop path) or None."""
@@ -1762,7 +1762,7 @@ class Werkstatt(Gtk.ApplicationWindow):
         sc.add(self._ov_list)
         box.pack_start(sc, True, True, 0)
         note = Gtk.Label(label=_("Änderungen erscheinen im Menü nach wenigen Sekunden, "
-                                 "im Panel und Dock nach Alt+F2 → r (Cinnamon neu laden)."), xalign=0, wrap=True)
+                                 "im Panel spätestens nach dem nächsten Anmelden."), xalign=0, wrap=True)
         note.get_style_context().add_class("dim-label")
         box.pack_start(note, False, False, 0)
         self._ov_win = win
@@ -1920,7 +1920,7 @@ def _repair_report(quiet=False):
             print(_("Reparatur nicht möglich: {e}", e=e))
         return
     if fixed:
-        print(_("Eigene Symbole jetzt aktiv für: {apps} (im Panel/Dock nach Alt+F2 → r)", apps=", ".join(fixed)))
+        print(_("Eigene Symbole jetzt aktiv für: {apps} (im Panel nach dem nächsten Anmelden)", apps=", ".join(fixed)))
     elif not quiet:
         print(_("Alle eigenen Programmsymbole sind richtig zugeordnet."))
 

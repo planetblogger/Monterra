@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Monterra-Cursor – clean X11 cursor theme (original drawings; hand outlines from
+Monterra-Cursor – clean cursor theme (Xcursor format) (original drawings; hand outlines from
 Phosphor Icons, MIT). Renders every cursor at high resolution, downsamples to the nominal
 sizes and packs them with xcursorgen. Aliases are written as real copies (no symlinks),
 so the theme survives any unzip tool.

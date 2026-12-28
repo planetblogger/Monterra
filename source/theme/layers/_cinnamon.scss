@@ -114,51 +114,178 @@ $_card_bg: if($_light, rgba(246, 246, 246, 0.96), rgba(44, 44, 46, 0.96));
 .calendar-today { border-radius: 99px; }
 
 // ---------------------------------------------------------------------
-// Lock screen (Cinnamon 6.8 and later)
+// Lock screen (Cinnamon 6.8): the desktop picture as frosted glass behind
+// (Monterra Lock Screen extension), a large light clock, a round picture,
+// a pill-shaped password field and round glass buttons.
+// Always light on dark, in both variants.
 // ---------------------------------------------------------------------
+$_ls_glass:   rgba(255, 255, 255, 0.16);
+$_ls_glass2:  rgba(255, 255, 255, 0.24);
+$_ls_edge:    rgba(255, 255, 255, 0.22);
+$_ls_text:    rgba(255, 255, 255, 0.96);
+$_ls_soft:    rgba(255, 255, 255, 0.72);
+$_ls_shadow:  0 1px 4px rgba(0, 0, 0, 0.35);
+
 .screen-shield {
+  color: $_ls_text;
+
+  // round glass buttons (on-screen keyboard, switch user, media controls)
   .icon-button {
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background-color: rgba(255, 255, 255, 0.18);
-    &:hover, &:focus { background-color: rgba(255, 255, 255, 0.26); }
-    &:active { background-color: rgba(255, 255, 255, 0.34); }
+    border-radius: 9999px;
+    padding: 12px;
+    color: $_ls_text;
+    border: 1px solid $_ls_edge;
+    background-color: $_ls_glass;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    StIcon { icon-size: 18px; }
+    &:hover, &:focus { background-color: $_ls_glass2; border-color: rgba(255, 255, 255, 0.34); }
+    &:active { background-color: rgba(255, 255, 255, 0.32); }
   }
 
+  // ------------------------------------------------ unlock
   .prompt-dialog {
-    .user-widget-label {
-      font-weight: 600;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-    }
+    width: 22em;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    box-shadow: none;
+    spacing: 18px;
+
+    .dialog-content-box { spacing: 18px; }
+
+    .user-widget.vertical { spacing: 14px; }
 
     .user-icon {
-      border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
+      icon-size: 104px;
+      width: 104px;
+      height: 104px;
+      border-radius: 52px;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      background-color: $_ls_glass;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      StIcon { color: $_ls_text; padding: 0; }
     }
+
+    .user-widget-label {
+      margin: 0;
+      font-size: 17pt;
+      font-weight: 600;
+      color: $_ls_text;
+      text-shadow: $_ls_shadow;
+    }
+
+    &-password-layout { spacing: 10px; }
 
     &-password-entry {
-      border-radius: 9999px;
+      width: 16em;
+      min-height: 22px;
       padding: 8px 18px;
+      border-radius: 9999px;
+      color: white;
+      caret-color: white;
+      selection-background-color: rgba(255, 255, 255, 0.35);
+      selected-color: white;
       background-color: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      &:focus { border-color: rgba(255, 255, 255, 0.55); }
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
+      &:hover { background-color: rgba(255, 255, 255, 0.22); }
+      &:focus {
+        background-color: rgba(255, 255, 255, 0.22);
+        border: 1px solid $accent_color;
+        box-shadow: 0 0 0 3px transparentize($accent_color, 0.55);
+      }
+      StLabel.hint-text { color: rgba(255, 255, 255, 0.62); }
+      StIcon.peek-password, StIcon { color: $_ls_soft; icon-size: 16px; }
     }
 
-    &-error-label { border-radius: 12px; }
-  }
-
-  .clock-widget {
-    .clock-time-label {
-      font-weight: 600;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    &-info-label {
+      font-size: 10.5pt;
+      color: $_ls_soft;
+      text-align: center;
+      text-shadow: $_ls_shadow;
     }
-    .clock-date-label {
+
+    &-error-label {
+      font-size: 10.5pt;
       font-weight: 500;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      color: white;
+      border: 1px solid rgba(255, 105, 97, 0.45);
+      background-color: rgba(255, 69, 58, 0.28);
     }
   }
 
+  .caps-lock-warning-label {
+    font-size: 10pt;
+    color: $_ls_soft;
+    text-shadow: $_ls_shadow;
+  }
+
+  // ------------------------------------------------ clock
+  .clock-widget {
+    padding: 12px;
+    spacing: 2px;
+
+    .clock-time-label {
+      font-size: 80pt;
+      font-weight: 300;
+      color: white;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.30);
+    }
+
+    .clock-date-label {
+      font-size: 16pt;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: $_ls_shadow;
+    }
+
+    .clock-message-label {
+      margin-top: 14px;
+      font-size: 13pt;
+      font-style: italic;
+      color: rgba(255, 255, 255, 0.82);
+      text-shadow: $_ls_shadow;
+    }
+
+    .clock-message-author {
+      margin-top: 2px;
+      font-size: 11pt;
+      color: rgba(255, 255, 255, 0.62);
+    }
+  }
+
+  // ------------------------------------------------ now playing
   .albumart-widget {
-    border-radius: 18px;
-    background-color: rgba(255, 255, 255, 0.16);
+    padding: 16px;
+    spacing: 16px;
+    border-radius: 22px;
+    border: 1px solid $_ls_edge;
+    background-color: $_ls_glass;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.25);
+
+    .albumart-track-info-box {
+      .albumart-title { font-weight: 600; }
+      .albumart-artist, .albumart-album { color: $_ls_soft; }
+      .albumart-controls .icon-button { padding: 8px; box-shadow: none; }
+      .albumart-volume-box .albumart-volume-slider {
+        -slider-background-color: rgba(255, 255, 255, 0.22);
+        -slider-active-background-color: white;
+      }
+    }
+  }
+
+  // ------------------------------------------------ notifications and battery (top right)
+  .info-panel {
+    padding: 6px 14px;
+    spacing: 12px;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+
+    .notification-widget-label { font-size: 11pt; font-weight: 600; text-shadow: none; }
+    .notification-widget-icon, .power-widget-icon { color: $_ls_text; text-shadow: none; }
+    .power-widget-icon-critical { color: #FF6961; }
   }
 }

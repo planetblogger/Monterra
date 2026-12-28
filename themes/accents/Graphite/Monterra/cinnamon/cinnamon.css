@@ -1681,7 +1681,7 @@ StScrollBar {
   font-weight: 800;
   font-size: 1.818em; }
 
-.message-dialog-content .message-dialog-title, .dialog .confirm-dialog-title {
+.autorun-dialog .dialog-content-box .autorun-dialog-heading, .message-dialog-content .message-dialog-title, .dialog .confirm-dialog-title {
   font-weight: 800;
   font-size: 1.364em; }
 
@@ -1689,7 +1689,7 @@ StScrollBar {
   font-weight: 700;
   font-size: 1.364em; }
 
-.screen-shield .albumart-widget .albumart-track-info-box .albumart-artist, .workspace-switch-osd, .media-keys-osd, .message-dialog-content .message-dialog-title.lightweight, .user-widget.vertical .user-widget-label {
+.screen-shield .albumart-widget .albumart-track-info-box .albumart-artist, .workspace-switch-osd, .media-keys-osd, .autorun-dialog .dialog-content-box .autorun-dialog-subheading, .message-dialog-content .message-dialog-title.lightweight, .user-widget.vertical .user-widget-label {
   font-weight: 700;
   font-size: 1.182em; }
 
@@ -1826,9 +1826,18 @@ StScrollBar {
   .dialog-list .dialog-list-scrollview {
     max-height: 200px; }
   .dialog-list .dialog-list-box {
-    spacing: 1em; }
+    spacing: 1em;
+    border-radius: 8px; }
     .dialog-list .dialog-list-box .dialog-list-item {
-      spacing: 1em; }
+      spacing: 1em;
+      border-radius: 8px;
+      padding: 6px 12px;
+      transition-duration: 100ms; }
+      .dialog-list .dialog-list-box .dialog-list-item:hover {
+        background-color: #bfbfbf; }
+      .dialog-list .dialog-list-box .dialog-list-item:selected {
+        color: #FFFFFF;
+        background-color: #636366; }
       .dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-title {
         font-weight: bold; }
       .dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description {
@@ -1899,6 +1908,28 @@ StScrollBar {
   padding: 6px 36px; }
   .polkit-dialog-user-combo:insensitive {
     color: #1D1D1F; }
+
+.autorun-dialog .dialog-content-box .dialog-list .dialog-list-box, .processes-dialog .dialog-content-box .dialog-list .dialog-list-box {
+  background-color: #dedede;
+  spacing: 0; }
+  .autorun-dialog .dialog-content-box .dialog-list .dialog-list-box .dialog-list-item, .processes-dialog .dialog-content-box .dialog-list .dialog-list-box .dialog-list-item {
+    border-radius: 0; }
+    .autorun-dialog .dialog-content-box .dialog-list .dialog-list-box .dialog-list-item:first-child, .processes-dialog .dialog-content-box .dialog-list .dialog-list-box .dialog-list-item:first-child {
+      border-radius: 8px 8px 0 0; }
+    .autorun-dialog .dialog-content-box .dialog-list .dialog-list-box .dialog-list-item:last-child, .processes-dialog .dialog-content-box .dialog-list .dialog-list-box .dialog-list-item:last-child {
+      border-radius: 0 0 8px 8px; }
+
+.autorun-dialog {
+  min-width: 30em; }
+  .autorun-dialog .dialog-content-box {
+    margin-top: 4px;
+    margin-bottom: 12px;
+    spacing: 12px;
+    max-width: 28em; }
+    .autorun-dialog .dialog-content-box .autorun-dialog-heading {
+      text-align: center; }
+    .autorun-dialog .dialog-content-box .autorun-dialog-subheading {
+      text-align: center; }
 
 .workspace-switch-osd, .info-osd, .media-keys-osd {
   background-color: #F2F2F2;
@@ -2430,41 +2461,144 @@ On-Screen Keyboard (<= Cinnamon 6.4)
 .calendar-today {
   border-radius: 99px; }
 
-.screen-shield .icon-button {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background-color: rgba(255, 255, 255, 0.18); }
-  .screen-shield .icon-button:hover, .screen-shield .icon-button:focus {
-    background-color: rgba(255, 255, 255, 0.26); }
-  .screen-shield .icon-button:active {
-    background-color: rgba(255, 255, 255, 0.34); }
-
-.screen-shield .prompt-dialog .user-widget-label {
-  font-weight: 600;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
-
-.screen-shield .prompt-dialog .user-icon {
-  border-radius: 9999px;
-  border: 2px solid rgba(255, 255, 255, 0.25); }
-
-.screen-shield .prompt-dialog-password-entry {
-  border-radius: 9999px;
-  padding: 8px 18px;
-  background-color: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.25); }
-  .screen-shield .prompt-dialog-password-entry:focus {
-    border-color: rgba(255, 255, 255, 0.55); }
-
-.screen-shield .prompt-dialog-error-label {
-  border-radius: 12px; }
-
-.screen-shield .clock-widget .clock-time-label {
-  font-weight: 600;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
-
-.screen-shield .clock-widget .clock-date-label {
-  font-weight: 500;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
-
-.screen-shield .albumart-widget {
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.16); }
+.screen-shield {
+  color: rgba(255, 255, 255, 0.96); }
+  .screen-shield .icon-button {
+    border-radius: 9999px;
+    padding: 12px;
+    color: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+    .screen-shield .icon-button StIcon {
+      icon-size: 18px; }
+    .screen-shield .icon-button:hover, .screen-shield .icon-button:focus {
+      background-color: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.34); }
+    .screen-shield .icon-button:active {
+      background-color: rgba(255, 255, 255, 0.32); }
+  .screen-shield .prompt-dialog {
+    width: 22em;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    box-shadow: none;
+    spacing: 18px; }
+    .screen-shield .prompt-dialog .dialog-content-box {
+      spacing: 18px; }
+    .screen-shield .prompt-dialog .user-widget.vertical {
+      spacing: 14px; }
+    .screen-shield .prompt-dialog .user-icon {
+      icon-size: 104px;
+      width: 104px;
+      height: 104px;
+      border-radius: 52px;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      background-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+      .screen-shield .prompt-dialog .user-icon StIcon {
+        color: rgba(255, 255, 255, 0.96);
+        padding: 0; }
+    .screen-shield .prompt-dialog .user-widget-label {
+      margin: 0;
+      font-size: 17pt;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+    .screen-shield .prompt-dialog-password-layout {
+      spacing: 10px; }
+    .screen-shield .prompt-dialog-password-entry {
+      width: 16em;
+      min-height: 22px;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      color: white;
+      caret-color: white;
+      selection-background-color: rgba(255, 255, 255, 0.35);
+      selected-color: white;
+      background-color: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22); }
+      .screen-shield .prompt-dialog-password-entry:hover {
+        background-color: rgba(255, 255, 255, 0.22); }
+      .screen-shield .prompt-dialog-password-entry:focus {
+        background-color: rgba(255, 255, 255, 0.22);
+        border: 1px solid #636366;
+        box-shadow: 0 0 0 3px rgba(99, 99, 102, 0.45); }
+      .screen-shield .prompt-dialog-password-entry StLabel.hint-text {
+        color: rgba(255, 255, 255, 0.62); }
+      .screen-shield .prompt-dialog-password-entry StIcon.peek-password, .screen-shield .prompt-dialog-password-entry StIcon {
+        color: rgba(255, 255, 255, 0.72);
+        icon-size: 16px; }
+    .screen-shield .prompt-dialog-info-label {
+      font-size: 10.5pt;
+      color: rgba(255, 255, 255, 0.72);
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+    .screen-shield .prompt-dialog-error-label {
+      font-size: 10.5pt;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      color: white;
+      border: 1px solid rgba(255, 105, 97, 0.45);
+      background-color: rgba(255, 69, 58, 0.28); }
+  .screen-shield .caps-lock-warning-label {
+    font-size: 10pt;
+    color: rgba(255, 255, 255, 0.72);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+  .screen-shield .clock-widget {
+    padding: 12px;
+    spacing: 2px; }
+    .screen-shield .clock-widget .clock-time-label {
+      font-size: 80pt;
+      font-weight: 300;
+      color: white;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.3); }
+    .screen-shield .clock-widget .clock-date-label {
+      font-size: 16pt;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+    .screen-shield .clock-widget .clock-message-label {
+      margin-top: 14px;
+      font-size: 13pt;
+      font-style: italic;
+      color: rgba(255, 255, 255, 0.82);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+    .screen-shield .clock-widget .clock-message-author {
+      margin-top: 2px;
+      font-size: 11pt;
+      color: rgba(255, 255, 255, 0.62); }
+  .screen-shield .albumart-widget {
+    padding: 16px;
+    spacing: 16px;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.25); }
+    .screen-shield .albumart-widget .albumart-track-info-box .albumart-title {
+      font-weight: 600; }
+    .screen-shield .albumart-widget .albumart-track-info-box .albumart-artist, .screen-shield .albumart-widget .albumart-track-info-box .albumart-album {
+      color: rgba(255, 255, 255, 0.72); }
+    .screen-shield .albumart-widget .albumart-track-info-box .albumart-controls .icon-button {
+      padding: 8px;
+      box-shadow: none; }
+    .screen-shield .albumart-widget .albumart-track-info-box .albumart-volume-box .albumart-volume-slider {
+      -slider-background-color: rgba(255, 255, 255, 0.22);
+      -slider-active-background-color: white; }
+  .screen-shield .info-panel {
+    padding: 6px 14px;
+    spacing: 12px;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.16); }
+    .screen-shield .info-panel .notification-widget-label {
+      font-size: 11pt;
+      font-weight: 600;
+      text-shadow: none; }
+    .screen-shield .info-panel .notification-widget-icon, .screen-shield .info-panel .power-widget-icon {
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: none; }
+    .screen-shield .info-panel .power-widget-icon-critical {
+      color: #FF6961; }

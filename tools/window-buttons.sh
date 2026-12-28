@@ -3,7 +3,7 @@
 #  Monterra – Größe der Fensterknöpfe (Schließen, Minimieren, Maximieren)
 #
 #     bash tools/window-buttons.sh 16      -> Standard
-#     bash tools/window-buttons.sh 22      -> z. B. 4K-Monitor ohne Skalierung
+#     bash tools/window-buttons.sh 22      -> größere Knöpfe
 #     bash tools/window-buttons.sh         -> zuletzt gewählte Größe erneut anwenden
 #
 #  Größe von 14 bis 32 in 2er-Schritten. Die früheren Namen normal (16),

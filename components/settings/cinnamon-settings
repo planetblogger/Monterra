@@ -6,9 +6,8 @@
 # Spaltenbreite, damit die Symbole sauber untereinander stehen. Cinnamon baut jede Gruppe als
 # eigenes Raster, dessen Breite sich sonst nach dem längsten Namen in der Gruppe richtet.
 #
-# Funktioniert mit beiden Arten des Cinnamon-Starters:
-#   Cinnamon ≤ 6.4: /usr/bin/cinnamon-settings ist ein Python-Programm, das per execvp verzweigt
-#   Cinnamon ≥ 6.6: /usr/bin/cinnamon-settings ist ein Shell-Skript („exec …py "$@"“)
+# /usr/bin/cinnamon-settings ist in Cinnamon 6.8 ein Shell-Skript („exec …py "$@"“) – das
+# erledigt dieser Starter selbst.
 # Geht irgendetwas schief, startet einfach das Original – die Einstellungen öffnen sich immer.
 import os
 import runpy
@@ -54,14 +53,6 @@ def run_main(args):
     sys.exit(0)
 
 
-def launcher_is_python():
-    try:
-        with open(LAUNCHER, "rb") as f:
-            return b"python" in f.readline()
-    except OSError:
-        return False
-
-
 if not os.path.exists(MAIN):
     fallback()
 
@@ -70,18 +61,4 @@ try:
 except Exception:
     fallback()
 
-if launcher_is_python():
-    # alter Starter: seine Weichen unverändert nutzen, nur den Aufruf der Einstellungen abfangen
-    real_execvp = os.execvp
-
-    def execvp(path, args):
-        if path == MAIN:
-            run_main(args[1:])
-        return real_execvp(path, args)
-
-    os.execvp = execvp
-    sys.argv[0] = LAUNCHER
-    runpy.run_path(LAUNCHER, run_name="__main__")
-else:
-    # neuer Starter (Shell): er ruft nur „cinnamon-settings.py "$@"“ auf – genau das tun wir hier
-    run_main(sys.argv[1:])
+run_main(sys.argv[1:])

@@ -8,7 +8,6 @@ const Settings = imports.ui.settings;
 const Main = imports.ui.main;
 const Util = imports.misc.util;
 const GnomeSession = imports.misc.gnomeSession;
-const ScreenSaver = imports.misc.screenSaver;
 const { St, Clutter, Gio, GLib, GObject, Cinnamon, CMenu, Meta, Pango } = imports.gi;
 const Gettext = imports.gettext;
 const AppFavorites = imports.ui.appFavorites;
@@ -275,15 +274,15 @@ class MenuGlass {
         });
     }
 
-    // since Cinnamon 6.8 the desktop pictures lie in a group of their own inside the window group
+    // the desktop pictures lie in a group of their own inside the window group
     walls() {
-        const pics = global.get_background_actors ? global.get_background_actors() : [];
+        const pics = global.get_background_actors();
         return [...new Set(pics.map(p => p.get_parent()))].filter(g => g && g !== global.window_group);
     }
 
     // everything below the menu, from bottom to top. Window groups are never copied as a
     // whole (a copy of one paints nothing, or paints the real windows on top under Wayland) –
-    // their windows are copied one by one, and so are the desktop pictures (Cinnamon 6.8).
+    // their windows are copied one by one, and so are the desktop pictures.
     below() {
         const out = [], walls = this.walls();
         const add = (a) => {
@@ -332,9 +331,8 @@ class MenuGlass {
             [this.w, this.h] = [w, h];
             this.layers.forEach(l => l.actor.set_size(w, h));
         }
-        const s = global.ui_scale || 1;
         this.layers.forEach((l, n) => {
-            const step = GLASS_STEPS[n >> 1] * s;
+            const step = GLASS_STEPS[n >> 1];
             realUniform(l.effect, "dx", n % 2 ? 0 : step / w);
             realUniform(l.effect, "dy", n % 2 ? step / h : 0);
             realUniform(l.effect, "aw", w);
@@ -459,7 +457,6 @@ class CenterSearch {
     open() {
         if (this.isOpen) return;
         const dark = this._applet._isDark();
-        const scale = global.ui_scale || 1;
         const mon = Main.layoutManager.currentMonitor || Main.layoutManager.primaryMonitor;
         this._dark = dark;
         this._accentColor = null;
@@ -489,8 +486,8 @@ class CenterSearch {
                     this._blurred.push([t, null, 0, true]);
                 }
                 // narrow pass (every pixel) + wide pass, each horizontally and vertically
-                for (const e of [blurEffect(ux, 0, 2.2 * scale, 1), blurEffect(0, uy, 2.2 * scale, 1),
-                                 blurEffect(ux, 0, 20 * scale, 3 * scale), blurEffect(0, uy, 20 * scale, 3 * scale, shade)]) {
+                for (const e of [blurEffect(ux, 0, 2.2, 1), blurEffect(0, uy, 2.2, 1),
+                                 blurEffect(ux, 0, 20, 3), blurEffect(0, uy, 20, 3, shade)]) {
                     t.add_effect(e);
                     this._blurred.push([t, e]);
                 }
@@ -513,12 +510,12 @@ class CenterSearch {
             global.logError("Monterra Menu Bar: blur not available: " + e);
         }
         // the search bar
-        const width = Math.round(Math.min(680 * scale, mon.width * 0.8));
+        const width = Math.round(Math.min(680, mon.width * 0.8));
         const fg = dark ? "#f2f2f4" : "#1d1d22";
         const box = new St.BoxLayout({
             vertical: true,
             style_class: "popup-menu-content",
-            style: `width: ${Math.round(width / scale)}px; padding: 10px; border-radius: 16px; ` +
+            style: `width: ${width}px; padding: 10px; border-radius: 16px; ` +
                    `background-color: ${dark ? "rgba(38,38,42,0.94)" : "rgba(250,250,252,0.95)"}; ` +
                    `border: 1px solid ${dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.10)"}; ` +
                    `box-shadow: 0 12px 48px rgba(0,0,0,0.40);`,
@@ -726,7 +723,6 @@ class MonterraMenuBar extends Applet.Applet {
 
         this.menuManager = new PopupMenu.PopupMenuManager(this);
         this._session = new GnomeSession.SessionManager();
-        this._screenSaver = new ScreenSaver.ScreenSaverProxy();
 
         this._items = [];          // { button, menu }
         this._hoverTimer = 0;
@@ -753,16 +749,21 @@ class MonterraMenuBar extends Applet.Applet {
         return name.includes("dark");
     }
 
-    _buttonStyle(active) {
+    _buttonStyle(active, isLogo = false) {
         const dark = this._isDark();
+        const h = Math.max(18, Math.round(this._panelHeight || 28) - 8);
+        if (isLogo) {
+            // wider, filled in the opposite of the bar: white on the dark bar, near black on the light one
+            const bg = dark ? (active ? "rgba(255,255,255,0.78)" : "#f2f2f4")
+                            : (active ? "rgba(29,29,34,0.78)" : "#1d1d22");
+            return `padding: 0 15px; margin: 0 6px; border-radius: 6px; height: ${h}px; background-color: ${bg};`;
+        }
         const bg = active ? (dark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.09)") : "transparent";
-        const scale = global.ui_scale || 1;
-        const h = Math.max(18, Math.round((this._panelHeight || 28) / scale) - 8);
         return `padding: 0 9px; margin: 0 1px; border-radius: 6px; height: ${h}px; background-color: ${bg};`;
     }
 
     _setActive(button, active) {
-        button.set_style(this._buttonStyle(active));
+        button.set_style(this._buttonStyle(active, button._monterraLogo));
     }
 
     // ------------------------------------------------------------ building
@@ -808,8 +809,10 @@ class MonterraMenuBar extends Applet.Applet {
             icon_type: St.IconType.SYMBOLIC,
             icon_size: 16,
             style_class: "applet-icon",
+            // the logo button is shown in negative: dark symbol on light, light symbol on dark
+            style: `color: ${this._isDark() ? "#1d1d22" : "#ffffff"};`,
         });
-        const logoBtn = this._makeButton(logo, _("Monterra"));
+        const logoBtn = this._makeButton(logo, _("Monterra"), true);
         const logoMenu = this._addMenu(logoBtn);
         this._logoMenu = logoMenu;
         this._fillLogoMenu(logoMenu, this.showSystemCategories ? [] : systemCats);
@@ -823,7 +826,7 @@ class MonterraMenuBar extends Applet.Applet {
         }
     }
 
-    _makeButton(child, accessibleName) {
+    _makeButton(child, accessibleName, isLogo = false) {
         const button = new St.Bin({
             reactive: true, can_focus: true, track_hover: true,
             x_fill: false, y_fill: false,
@@ -832,7 +835,8 @@ class MonterraMenuBar extends Applet.Applet {
             accessible_name: accessibleName,
             style_class: "monterra-menubar-item",
         });
-        button.set_style(this._buttonStyle(false));
+        button._monterraLogo = isLogo;
+        button.set_style(this._buttonStyle(false, isLogo));
         this.actor.add(button, { y_align: St.Align.MIDDLE, y_fill: false });
         return button;
     }
@@ -896,8 +900,7 @@ class MonterraMenuBar extends Applet.Applet {
     _addScrolling(menu, section) {
         menu.addMenuItem(section);
         const monitor = Main.layoutManager.primaryMonitor;
-        const scale = global.ui_scale || 1;
-        const maxH = Math.round((monitor.height * 0.8) / scale);
+        const maxH = Math.round(monitor.height * 0.8);
         // only long lists need a scroll view (it costs a little room on the right)
         const rowH = this.showIcons ? 30 : 26;
         if (section._getMenuItems().length * rowH < maxH - 40) return null;
@@ -999,8 +1002,7 @@ class MonterraMenuBar extends Applet.Applet {
     }
 
     // Right mouse button (or the menu key) on an app: a few actions appear directly below it,
-    // inside the same menu. No separate pop-up menu – that is the most robust way on all
-    // Cinnamon versions (a nested pop-up could take Cinnamon down on 6.6).
+    // inside the same menu (no separate pop-up menu on top of the open one).
     _openAppContext(item) {
         const same = this._ctx && this._ctx.owner === item;
         this._closeContext();
@@ -1037,8 +1039,7 @@ class MonterraMenuBar extends Applet.Applet {
         GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => {
             if (this._ctx !== ctx) return GLib.SOURCE_REMOVE;
             try {
-                const scale = global.ui_scale || 1;
-                const x = a => a.get_transformed_position()[0] / scale;
+                const x = a => a.get_transformed_position()[0];
                 const want = x(item.label) - x(item.actor);              // name offset in the app row
                 for (const it of ctx._getMenuItems()) {
                     if (!it.label) continue;
@@ -1070,18 +1071,8 @@ class MonterraMenuBar extends Applet.Applet {
     }
 
     _lock() {
-        // Cinnamon 6.8+ (Linux Mint 27): the screen lock is part of Cinnamon – X11 and Wayland
-        if (Main.screensaverController && Main.screensaverController.lockScreen) {
-            Main.screensaverController.lockScreen(true);
-            return;
-        }
-        const ss = new Gio.Settings({ schema_id: "org.cinnamon.desktop.screensaver" });
-        if (haveCommand("cinnamon-screensaver-command")) {
-            if (ss.get_boolean("ask-for-away-message")) Util.spawnCommandLine("cinnamon-screensaver-lock-dialog");
-            else Util.spawnCommandLine("cinnamon-screensaver-command --lock");
-        } else {
-            this._screenSaver.LockRemote("");
-        }
+        // Cinnamon 6.8: the lock screen is part of Cinnamon itself
+        Main.screensaverController.lockScreen(true);
     }
 
     _onSearch() {

@@ -104,9 +104,43 @@ popover.background, .popover {
   &, > arrow, > contents { border-radius: 10px; }
 }
 
-menu, .menu, .context-menu {
+// Menüs (Rechtsklick, z. B. auf dem Schreibtisch): wie die Menüs der Menüleiste –
+// 10 px Ecken, feine Linie, weicher Schatten, Einträge als abgerundete Fläche in der
+// Akzentfarbe. Unter Wayland zeichnet GTK das Menüfenster selbst (.csd.popup).
+$_menu_bg:   if($_light, #F4F4F4, #28282A);
+$_menu_line: if($_light, rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
+
+.csd.popup decoration, .popup decoration {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px $_menu_line, 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+window.popup.background, window.csd.popup.background { background-color: transparent; }
+
+menu, .menu, .context-menu, .csd menu, .csd .menu {
+  margin: 0;
   padding: 5px 0;
-  menuitem { border-radius: 5px; margin: 0 5px; }
+  border: none;
+  border-radius: 10px;
+  background-color: $_menu_bg;
+
+  menuitem {
+    min-height: 18px;
+    margin: 0 5px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    &:hover {
+      color: $selected_fg_color;
+      background-color: $accent_color;
+      label, image, arrow, accelerator { color: $selected_fg_color; }
+    }
+    &:disabled { color: transparentize($fg_color, 0.55); }
+    image { margin-right: 4px; }
+    accelerator { color: transparentize($fg_color, 0.45); }
+    arrow { min-width: 16px; min-height: 16px; }
+  }
+
+  separator { margin: 4px 10px; min-height: 1px; background-color: $_menu_line; }
+  > arrow { border: none; background-color: $_menu_bg; }
 }
 
 tooltip {
@@ -194,13 +228,16 @@ infobar.warning {
 }
 
 // =====================================================================
-//  Anmeldebildschirm (Slick Greeter) – nur dort vorhandene Knoten
+//  Anmeldebildschirm (Slick Greeter) – nur dort vorhandene Knoten.
+//  Kasten, Leiste und Schriftgrößen zeichnet der Greeter selbst; das Theme
+//  gestaltet Eingabefeld, Knöpfe und Leisten-Einträge. Immer hell auf dunkel.
 // =====================================================================
 #panel_window {
   background-color: transparent;
   box-shadow: none;
   color: white;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 
   menubar, menubar > menuitem {
     background-color: transparent;
@@ -208,204 +245,50 @@ infobar.warning {
     box-shadow: none;
   }
   menubar > menuitem {
-    border-radius: 6px;
-    &:hover { background-color: rgba(255, 255, 255, 0.18); }
+    margin: 3px 1px;
+    padding: 0 8px;
+    border-radius: 7px;
+    &:hover { background-color: rgba(255, 255, 255, 0.16); }
   }
+  menubar menu > menuitem { font-weight: normal; }
 }
 
 window.background.lightdm {
   entry {
-    padding: 6px 16px;
+    min-height: 22px;
+    padding: 8px 18px;
     border-radius: 99px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background-color: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
     color: white;
     caret-color: white;
-    &:focus { border-color: rgba(255, 255, 255, 0.45); background-color: rgba(255, 255, 255, 0.22); }
+    text-shadow: none;
+    &:hover { background-color: rgba(255, 255, 255, 0.18); }
+    &:focus {
+      border-color: $accent_color;
+      background-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 0 0 3px transparentize($accent_color, 0.55), 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+    selection { background-color: rgba(255, 255, 255, 0.35); color: white; }
     image { color: rgba(255, 255, 255, 0.85); }
   }
-  label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-}
 
-// =====================================================================
-// ---------------------------------------------------------------------
-// Lock screen (cinnamon-screensaver up to Cinnamon 6.6):
-// large clock, pill-shaped password field on frosted glass, round buttons.
-// (A theme that styles .csstage replaces the built-in fallback, so every
-//  element of the lock screen is covered here.)
-// ---------------------------------------------------------------------
-$_ls_glass:  transparentize(white, 0.82);
-$_ls_glass2: transparentize(white, 0.74);
-$_ls_line:   transparentize(white, 0.75);
-$_ls_shadow: 0 1px 3px transparentize(black, 0.55);
-
-.csstage {
-  .unlockbox {
-    color: white;
-    font-size: 15px;
-    text-shadow: $_ls_shadow;
-  }
-
-  .clock {
-    color: white;
-    text-shadow: 0 2px 12px transparentize(black, 0.65);
-  }
-
-  .toppanel {
-    border-color: transparent;
-    border-style: none;
-    color: white;
-    background-color: transparent;
-    background-image: none;
-  }
-
-  .audiopanel, .infopanel {
-    border-width: 0;
-    border-radius: 14px;
-    margin: 8px;
-    background-color: $_ls_glass;
-  }
-
-  .notificationwidget, .powerwidget {
-    font-size: 12px;
-    font-weight: bold;
-    color: white;
-    background-color: transparent;
-    background-image: none;
-    text-shadow: $_ls_shadow;
-    padding: 6px;
-  }
-
-  .auth-message {
-    font-size: 14px;
-    color: lighten($error_color, 18%);
-    text-shadow: $_ls_shadow;
-  }
-
-  .caps-message {
-    font-size: 14px;
-    color: #FFD60A;
-    text-shadow: $_ls_shadow;
-  }
-
-  // user picture: round, without frame
-  .framedimage {
-    border-radius: 999px;
-    border: 2px solid $_ls_line;
-    background-color: $_ls_glass;
-    background-clip: border-box;
-    box-shadow: 0 6px 20px transparentize(black, 0.7);
-  }
-
-  .passwordentry {
-    font-size: 14px;
-    min-height: 22px;
-    padding: 5px 16px;
+  // session button, the list of sessions, back arrow
+  button, button.toggle-button, button.flat.option-button {
     border-radius: 99px;
-    border: 1px solid $_ls_line;
-    border-image: none;
-    background-image: none;
-    background-color: $_ls_glass;
+    border-color: transparent;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.9);
     box-shadow: none;
-    color: white;
-    caret-color: white;
-
-    progress {
-      margin: 2px 12px;
-      padding: 0;
-      border-radius: 0;
-      border-width: 0 0 2px;
-      border-color: transparentize($selected_bg_color, 0.2);
-      background-color: transparent;
-    }
-
-    image { color: transparentize(white, 0.2); }
-    image.left { padding-right: 8px; }
-
-    // keyboard layout (alt text)
-    &:backdrop {
-      font-family: monospace;
-      font-size: 13px;
+    &:hover { border-color: transparent; background-color: rgba(255, 255, 255, 0.16); }
+    &:active, &.selected, &:checked {
+      border-color: transparent;
+      background-color: rgba(255, 255, 255, 0.26);
       color: white;
     }
   }
 
-  .transparentbutton {
-    -gtk-icon-style: requested;
-    min-width: 22px;
-    min-height: 22px;
-    padding: 6px;
-    border-radius: 99px;
-    -gtk-outline-radius: 99px;
-    outline-color: transparent;
-    border: 1px solid $_ls_line;
-    border-image: none;
-    background-image: none;
-    background-color: $_ls_glass;
-    box-shadow: none;
-    color: white;
-
-    image { color: white; }
-    &:disabled image { color: transparentize(white, 0.6); }
-  }
-
-  .passwordentry, .transparentbutton {
-    &:hover { background-color: $_ls_glass2; border-color: $_ls_line; box-shadow: none; }
-    &:focus { background-color: $_ls_glass2; border-color: transparentize(white, 0.45); box-shadow: 0 0 0 3px transparentize($selected_bg_color, 0.55); }
-    &:hover:focus { background-color: transparentize(white, 0.7); border-color: transparentize(white, 0.45); }
-    &:active, &:active:focus { background-color: transparentize(white, 0.62); border-color: transparentize(white, 0.45); }
-  }
-
-  .volumeslider {
-    min-height: 24px;
-    min-width: 100px;
-    background-color: transparentize(white, 0.88);
-    color: $selected_bg_color;
-    padding: 3px 0;
-  }
-
-  scale.volumeslider slider {
-    min-height: 24px;
-    min-width: 4px;
-    margin: -9px;
-  }
-
-  .volumeslider:disabled { background-color: transparentize(white, 0.5); }
-
-  .trackname {
-    font-size: 14px;
-    text-shadow: $_ls_shadow;
-    background-image: none;
-    background-color: transparent;
-  }
-
-  .albumartist {
-    font-size: 11px;
-    text-shadow: $_ls_shadow;
-    background-image: none;
-    background-color: transparent;
-  }
-
-  viewport, GtkViewport {
-    background-color: transparent;
-    background-image: none;
-  }
-
-  .osk-button {
-    -gtk-icon-style: requested;
-    border: 1px solid $_ls_line;
-    border-image: none;
-    box-shadow: none;
-    background-image: none;
-    background-color: $_ls_glass;
-    border-radius: 99px;
-    color: white;
-
-    image { color: white; }
-    &:disabled image { color: transparentize(white, 0.6); }
-    &:hover, &:focus { background-color: $_ls_glass2; }
-    &:active { background-color: transparentize(white, 0.62); }
-  }
-
-  .osk-popover { background-color: transparentize(black, 0.3); }
+  label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 }

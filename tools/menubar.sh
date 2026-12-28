@@ -65,8 +65,7 @@ PY
 fi
 
 # Update: läuft die Menüleiste schon, wird sie erst aus dem Panel genommen und nach dem Kopieren
-# wieder an dieselbe Stelle gesetzt – Dateien unter einem laufenden Applet auszutauschen
-# (oder es per ReloadXlet neu zu laden) bringt Cinnamon 6.6 in den Rückfallmodus.
+# wieder an dieselbe Stelle gesetzt – so lädt Cinnamon die neuen Dateien sauber, ohne Neustart.
 SAVED=""
 if [ "$1" != "--files-only" ] && gsettings get org.cinnamon enabled-applets 2>/dev/null | grep -q "$UUID"; then
   SAVED=$(gsettings get org.cinnamon enabled-applets)

@@ -2,9 +2,11 @@
 
 > **English / Español:** Start `bash setup.sh` – the installer asks for your language first (Deutsch · English · Español). / El instalador pregunta primero el idioma.
 
-Monterra verwandelt Linux Mint 22.3 und Linux Mint 27 (Cinnamon 6.6 und 6.8, in der X11- und der Wayland-Sitzung) in einen ruhigen, aufgeräumten Desktop mit Dock, Ampel-Fensterknöpfen und weichen Formen – in **Hell** und **Dunkel**. Vorschaubilder liegen im Ordner `previews/`.
+Monterra verwandelt Linux Mint 27 (Cinnamon 6.8, Wayland-Sitzung, 100 % Skalierung) in einen ruhigen, aufgeräumten Desktop mit Dock, Ampel-Fensterknöpfen und weichen Formen – in **Hell** und **Dunkel**. Vorschaubilder liegen im Ordner `previews/`.
 
 ![Monterra – hell und dunkel](previews/monterra.jpg)
+
+> **Nur für Linux Mint 27 Cinnamon (Wayland).** Alle Apps der Monterra-Serie sind ausschließlich für Linux Mint 27 Cinnamon (Wayland) entwickelt und optimiert. Es gibt keinen X11-Support mehr.
 
 ## Installation
 
@@ -25,7 +27,7 @@ Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt ein
 | Hintergrund (mit Vorschaubildern) | Himmel · Wüste · Mars · Dschungel · Seidentuch · Blüte · nicht ändern |
 | Akzentfarbe (mit Vorschaubildern) | passend zum Hintergrund · eine der 13 Systemfarben |
 | Fensterknöpfe | Größe 14–32 px in 2er-Schritten (Standard 16 px) · links oder rechts |
-| Weitere Bestandteile | Schrift Inter 🔒 · Programm- und Web-App-Symbole · Automatik für neue Programme · Symbolwerkstatt · Fenstergröße merken · Weiche Fensterschatten (optional, vorab aus) · Firefox-Look · Thunderbird-Look · Ordnerfarben 🔒 · Boot-Splash 🔒 · Anmeldebildschirm 🔒 |
+| Weitere Bestandteile | Schrift Inter 🔒 · Programm- und Web-App-Symbole · Automatik für neue Programme · Symbolwerkstatt · Sperrbildschirm · Firefox-Look · Thunderbird-Look · Ordnerfarben 🔒 · Boot-Splash 🔒 · Anmeldebildschirm 🔒 |
 
 🔒 = braucht einmal dein Passwort. Mit Passwort landen die Hintergründe wie bei Linux Mint in `/usr/share/backgrounds/Monterra` (Systemeinstellungen → Hintergründe → „Monterra“), ohne Passwort im Bilder-Ordner. Bisherige Einstellungen werden vorher gesichert; **„Monterra vollständig entfernen“** im selben Installer stellt alles wieder her. Der Installer kann beliebig oft gestartet werden (z. B. um von Hell auf Dunkel zu wechseln). Der Installer öffnet einen Assistenten im Monterra-Stil mit Vorschaubildern; einzelne Fenster wie früher: `bash setup.sh --classic` · Fragen im Terminal: `bash setup.sh --text` · Sprache vorwählen: `--lang=de|en|es` · Protokoll: `~/monterra-installer.log`
 
@@ -33,16 +35,15 @@ Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt ein
 
 - **Themes** „Monterra“ / „Monterra-Dark“: klare, helle bzw. tiefgraue Farben, runde Ecken, Ampel-Knöpfe links oder rechts (auch in GTK-4-/libadwaita- und Flatpak-Programmen wie Celluloid oder Dialect), Menüleiste oben – für GTK 2/3/4, Cinnamon und libadwaita
 - **Akzentfarbe** in 13 Systemfarben: färbt Knöpfe, Markierungen, Schalter, Fortschrittsbalken, Menüs und die Ordnersymbole. Gelb bekommt dunkle Schrift, helle Farben sind für gute Lesbarkeit leicht abgedunkelt. Jede Farbe ist ein eigenes Theme („Monterra-Green“, „Monterra-Dark-Green“ …; „Monterra“ und „Monterra-Dark“ sind Blau) und lässt sich jederzeit unter **Systemeinstellungen → Themen → Anwendungen** wechseln – Desktop, Fensterrahmen, Ordnerfarbe, Firefox und Thunderbird ziehen von selbst mit.
-- **Fenster:** Ampel-Knöpfe (das Symbol erscheint beim Darüberfahren), abgerundete Ecken. Programme mit eigener Titelleiste (GTK 3/4) sind rundum rund; bei Fenstern mit Systemrahmen (z. B. Nemo) rundet Cinnamon die oberen Ecken – unten bleibt der Fensterinhalt eckig, das gibt Cinnamon so vor. Maximierte, angedockte und Vollbild-Fenster bleiben eckig. Optional gibt die Erweiterung „Monterra Fensterschatten“ auch Fenstern mit Systemrahmen die großen, weichen Schatten, die das Theme den übrigen Programmen gibt (im Installer vorab ausgeschaltet; ohne sie gelten Mints Standardschatten).
+- **Fenster:** Ampel-Knöpfe (das Symbol erscheint beim Darüberfahren), abgerundete Ecken. Programme mit eigener Titelleiste (GTK 3/4) sind rundum rund; bei Fenstern mit Systemrahmen (z. B. Nemo) rundet Cinnamon die oberen Ecken – unten bleibt der Fensterinhalt eckig, das gibt Cinnamon so vor. Maximierte, angedockte und Vollbild-Fenster bleiben eckig.
 - **Systemeinstellungen:** Die Symbole der Übersicht stehen in allen Gruppen sauber untereinander (kleiner Starter in `~/.local/bin`, Cinnamon selbst bleibt unverändert; wirksam nach der nächsten Anmeldung).
-- **Fenstergröße merken:** Cinnamon selbst merkt sich nicht, wie groß ein Fenster zuletzt war. Die Erweiterung „Monterra Fenstergröße“ speichert für jedes Programm Größe, Position und „maximiert“ und stellt sie beim nächsten Öffnen wieder her (Dialoge ausgenommen; ein zweites Fenster desselben Programms bekommt nur die Größe).
 - **Mitteilungen** als schwebende, abgerundete Karten; **Fensterwechsler (Alt+Tab)** als Reihe großer Symbole auf Milchglas, nur das gewählte Programm zeigt seinen Namen
-- **Sperrbildschirm:** große Uhr mit Datum, rundes Passwortfeld und runde Knöpfe auf Milchglas
+- **Sperrbildschirm:** große, feine Uhr mit Datum, rundes Benutzerbild, rundes Passwortfeld in der Akzentfarbe und runde Glasknöpfe. Die Erweiterung „Monterra Sperrbildschirm“ zeigt dahinter den Desktop-Hintergrund als Milchglas (stark weichgezeichnet) statt fast schwarz.
 - **Symbole** „Monterra“: blaue Ordner, Squircle-Programmsymbole, Systemeinstellungen- und Menüleisten-Symbole, 12 Ordnerfarben; **Mauszeiger** „Monterra-Cursor“
 - **Monterra Menüleiste**: Leiste oben mit Logo-Menü (Suche, Über diesen Computer, Systemeinstellungen, Menü bearbeiten, Bereitschaft, Neu starten, Ausschalten, Abmelden) und je App-Kategorie einem Aufklappmenü, das beim Darüberfahren öffnet – halb durchsichtig, dahinter unscharf (Transparenz einstellbar); die Super-Taste blendet eine App-Suche in der Bildschirmmitte ein, dahinter wird der Schreibtisch unscharf und abgedunkelt (Pfeiltasten wählen, Eingabe startet, Esc schließt; abschaltbar in den Einstellungen der Menüleiste). Rechtsklick auf eine App → „Dem Dock hinzufügen“ oder „Eigenschaften“. Kategorien ändern, anlegen und löschen: Logo-Menü → „Menü bearbeiten …“.
 - **Monterra Dock**: schlankes Dock als Cinnamon-Erweiterung – flüssige Vergrößerung, Drag-and-Drop (auch aus dem Menü), frei platzierbare Trenner, Papierkorb, automatisches Ausblenden. **Trenner:** Rechtsklick auf ein angeheftetes Programm → „Trenner links/rechts einfügen“; verschieben per Drag-and-Drop; entfernen per Rechtsklick auf den Trenner.
 - **Hintergründe in 4K**, abstrakt und ruhig, je hell und dunkel: **Himmel** (Blau, Indigo), **Wüste** (Orange, Gelb), **Mars** (Rot, Braun), **Dschungel** (Grün, Petrol, Cyan), **Seidentuch** (Grau, Graphit), **Blüte** (Lila, Pink)
-- **Boot-Splash**, **Anmeldebildschirm** (zeigt den gewählten Hintergrund weichgezeichnet), **Firefox-Look** (schlicht, mit Ampel-Knöpfen), **Thunderbird-Look** (ruhige Grautöne, Seitenleiste), **Programm- und Web-App-Symbole** im einheitlichen Monterra-Stil
+- **Boot-Splash**, **Anmeldebildschirm** (der gewählte Hintergrund als Milchglas mit weichem Licht hinter dem Anmeldefeld, Monterra-Zeichen unten links, rundes Passwortfeld in der Akzentfarbe), **Firefox-Look** (schlicht, mit Ampel-Knöpfen), **Thunderbird-Look** (ruhige Grautöne, Seitenleiste), **Programm- und Web-App-Symbole** im einheitlichen Monterra-Stil
 
 <p>
   <img src="previews/desktop-light.png" width="49%" alt="Monterra hell">
@@ -54,6 +55,7 @@ Der Installer führt dich mit einem Assistenten durch die Einrichtung, zeigt ein
 ![App-Suche in der Bildschirmmitte](previews/app-search.jpg)
 ![Geführte Einrichtung](previews/setup.jpg)
 ![Symbolwerkstatt](previews/icon-workshop.jpg)
+![Sperr- und Anmeldebildschirm](previews/lock-and-login.jpg)
 
 ## Ordnerübersicht
 
@@ -62,7 +64,7 @@ setup.sh       geführte Installation und Deinstallation – der einzige Einstie
 themes/        Monterra und Monterra-Dark (→ ~/.themes), accents/ = Abweichungen je Akzentfarbe
 icons/         Symbole, Mauszeiger, Ordnerfarben (→ ~/.icons)
 wallpapers/    12 Hintergrundbilder 3840 × 2160 (6 Motive × hell/dunkel) – landen bei der Installation in /usr/share/backgrounds/Monterra (ohne Passwort in „Bilder/Monterra Wallpaper“)
-components/    Dock, Fensterschatten, Fenstergröße, Firefox- und Thunderbird-Look, Boot-Splash, Anmeldebildschirm, Ordnerfarben, Symbolwerkstatt
+components/    Menüleiste, Dock, Sperrbildschirm, Firefox- und Thunderbird-Look, Boot-Splash, Anmeldebildschirm, Ordnerfarben, Symbolwerkstatt
 tools/         Einzelskripte (werden vom Installer aufgerufen, auch einzeln nutzbar); languages/ = Texte des Installers
 my-icons/      hier eigene Symbole für andere Rechner ablegen (siehe Symbolwerkstatt)
 previews/      Bildschirmfotos; picker/ = Vorschaubilder für den Installer
@@ -102,14 +104,13 @@ Alle Skripte im entpackten Ordner aufrufen, ohne `sudo` (sie fragen bei Bedarf s
 | Monterra Menüleiste einrichten/aktualisieren · entfernen | `bash tools/menubar.sh` · `bash tools/menubar.sh --remove` |
 | Monterra Dock (optional unteres Panel entfernen) | `bash tools/dock.sh [--no-panel]` |
 | Systemeinstellungen: Symbole gleichmäßig ausrichten | `bash tools/settings-grid.sh` / `--remove` |
-| Fenstergröße merken ein/aus | `bash tools/window-size.sh` / `bash tools/window-size.sh --remove` |
-| Weiche Fensterschatten ein/aus | `bash tools/window-shadows.sh` / `bash tools/window-shadows.sh --remove` |
+| Sperrbildschirm mit Milchglas-Hintergrund ein/aus | `bash tools/lock-screen.sh` / `bash tools/lock-screen.sh --remove` |
 | Größe der Fensterknöpfe (14–32 px, gerade Zahlen) | `bash tools/window-buttons.sh 22` |
 | Firefox-Look (danach Firefox neu starten) | `bash tools/firefox.sh [--keep-titlebar]` |
 | Thunderbird-Look (danach Thunderbird neu starten) | `bash tools/thunderbird.sh [--keep-titlebar]` |
 | Ordnerfarben im Nemo-Kontextmenü | `bash tools/folder-colors.sh` |
 | Boot-Splash | `bash tools/bootsplash.sh [--light]` |
-| Anmeldebildschirm (weichgezeichneter Hintergrund) | `bash tools/login-screen.sh [--motif desert] [--day]` |
+| Anmeldebildschirm (Hintergrund als Milchglas) | `bash tools/login-screen.sh [--motif desert] [--day]` |
 | Programmsymbole vereinheitlichen | `python3 tools/app_icons.py preview\|apply\|restore` |
 | Web-App-Symbole | `python3 tools/webapps.py apply\|restore` |
 | Symbolwerkstatt (eigene Symbole gestalten) | `python3 tools/icon_workshop.py [--install\|--remove\|--export DATEI\|--import DATEI\|--repair]` |
@@ -143,19 +144,33 @@ Ist ein Programm auf dem anderen Rechner noch nicht installiert, liegt sein Symb
 
 ## Tipps
 
-- **Wayland:** Auf dem Anmeldebildschirm „Cinnamon (Wayland)“ wählen – Theme, Menüleiste, Dock und Erweiterungen funktionieren wie unter X11.
-- **4K-Monitor:** Unter *Systemeinstellungen → Anzeige* den Monitor wählen und die Skalierung der Benutzeroberfläche auf **200 %** stellen – dann passt alles inklusive Fensterknöpfen. Ohne Skalierung die Fensterknöpfe auf etwa 22–28 px stellen und die Mauszeigergröße auf 48.
+- **Wayland-Sitzung:** Der Installer richtet Monterra nur in „Cinnamon (Wayland)“ ein – auf dem Anmeldebildschirm beim Sitzungssymbol auswählen. Entfernen geht in jeder Sitzung.
+- **Große Bildschirme:** Monterra ist für 100 % Skalierung gemacht. Größere Fensterknöpfe gibt es im Installer (22–28 px), die Mauszeigergröße in den Systemeinstellungen.
 - **Firefox und Thunderbird:** Der Look wirkt mit dem Theme „System-Theme – automatisch“ (Standard). Ein anderes Theme schaltet ihn ab.
 - **Akzentfarbe in GNOME-Programmen:** Neuere Programme mit libadwaita übernehmen die Akzentfarbe automatisch über Mints Desktop-Portal.
-- **Sperrbildschirm:** Er zeigt deinen Desktop-Hintergrund. Die weichen Motive wirken dort besonders ruhig.
 - **Flatpak-Apps** sehen das Theme erst nach einer Freigabe:
   `flatpak override --user --filesystem=~/.themes:ro --filesystem=~/.icons:ro`
 - **Dunkle Dialoge im hellen Theme:** Unter *Systemeinstellungen → Themen → Einstellungen* bei „Dunkler Modus“ den hellen Modus bevorzugen.
-- Nach Änderungen Cinnamon neu laden: **Alt + F2**, `r`, Enter.
+- Nach größeren Änderungen einmal ab- und wieder anmelden.
 
 ## Entstehung
 
-Monterra wurde mit Hilfe eines KI-Assistenten (Claude von Anthropic) entwickelt. Ich habe festgelegt, was es können und wie es aussehen soll, jeden Teil auf meinen eigenen Rechnern mit Linux Mint 22.3 / Cinnamon 6.6 getestet und die dabei gefundenen Fehler behoben. Der gesamte Code ist Open Source unter der GPL-3.0 – jede Zeile lässt sich lesen, ändern und weitergeben. Fehlerberichte und Pull Requests sind willkommen.
+Monterra wurde mit Hilfe eines KI-Assistenten (Claude von Anthropic) entwickelt. Ich habe festgelegt, was es können und wie es aussehen soll, jeden Teil auf meinen eigenen Rechnern mit Linux Mint 27 / Cinnamon 6.8 getestet und die dabei gefundenen Fehler behoben. Der gesamte Code ist Open Source unter der GPL-3.0 – jede Zeile lässt sich lesen, ändern und weitergeben. Fehlerberichte und Pull Requests sind willkommen.
+
+## Die Monterra-Serie
+
+Ein Look für den ganzen Desktop. Die anderen Apps der Serie:
+
+| App | Was es ist |
+|---|---|
+| **[Monterra Files](https://github.com/planetblogger/Monterra-Files)** | Dateimanager mit fünf Ansichten, Schnellvorschau, zwei Bereichen und Tags |
+| **[Monterra Disc Player](https://github.com/planetblogger/Monterra-Disc-Player)** | DVD- und Blu-ray-Player mit Disc-Menüs |
+| **[Monterra Analog Audio Recorder](https://github.com/planetblogger/Monterra-Analog-Audio-Recorder)** | Spielt Schallplatten, Kassetten und Tonbänder ab und nimmt sie auf, mit VU-Metern |
+| **[Monterra Extension Suite](https://github.com/planetblogger/Monterra-Extension-Suite)** | Fünf Schreibtisch-Widgets: Wetter, To-Do, Notizen, Uhr, Media Reminder |
+| **Monterra Wallpaper Pack (4-Seasons)** | Acht 4K-Hintergründe mit ruhiger Bewegung, auch für Sperr- und Anmeldebildschirm |
+| **[Monterra Cleaner](https://github.com/planetblogger/Monterra-Cleaner)** | Entfernt gefahrlos, was Programme zurücklassen |
+
+![Die Monterra-Serie](previews/monterra-series.jpg)
 
 ## Lizenz
 

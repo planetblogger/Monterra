@@ -220,5 +220,5 @@ if [ "$LAYOUT" = "1" ]; then
 fi
 
 echo
-echo "Fertig. Falls das Panel nicht sofort neu gezeichnet wird: Alt+F2, 'r' eingeben, Enter (Cinnamon neu starten)."
+echo "Fertig. Falls das Panel nicht sofort neu gezeichnet wird: einmal ab- und wieder anmelden."
 echo "Rückgängig machen: bash tools/setup.sh --restore"

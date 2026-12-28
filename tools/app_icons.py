@@ -179,7 +179,7 @@ def apply(args):
         print(f"  {title:<28} {icon:<40} ({ {'cover': 'Form', 'round': 'Scheibe', 'fit': 'Karte'}[mode] })")
     set_inherit(True)
     refresh_caches()
-    print(f"\n{done} Programmsymbole angepasst. Wirksam nach Alt+F2 → r (Cinnamon neu laden).")
+    print(f"\n{done} Programmsymbole angepasst. Im Menü sofort, im Panel und Dock nach dem nächsten Anmelden.")
     print("Rückgängig: python3 tools/app_icons.py restore")
 
 
@@ -245,7 +245,7 @@ def restore():
         shutil.rmtree(LOCAL)
     set_inherit(False)
     refresh_caches()
-    print("Programmsymbole zurückgesetzt. Wirksam nach Alt+F2 → r.")
+    print("Programmsymbole zurückgesetzt. Vollständig wirksam nach dem nächsten Anmelden.")
 
 
 if __name__ == "__main__":

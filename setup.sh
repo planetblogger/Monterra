@@ -10,6 +10,7 @@
 #     bash setup.sh --answers=DATEI -> ohne Fragen, Antworten aus DATEI (benutzt der Assistent;
 #                                      Passwort ggf. als erste Zeile auf der Standardeingabe)
 #
+#  Für Linux Mint 27 (Cinnamon 6.8) in der Wayland-Sitzung. Entfernen geht in jeder Sitzung.
 #  Bitte im entpackten Monterra-Ordner aus einem Terminal starten
 #  (für Boot-Splash, Anmeldebildschirm usw. wird einmal das Passwort abgefragt).
 #  Protokoll / log: ~/monterra-installer.log
@@ -37,17 +38,17 @@ if [ -n "$ANSWERS" ]; then
   UI="answers"
 fi
 # Mit grafischer Oberfläche: der Monterra-Assistent (fällt auf die Einzeldialoge zurück, wenn GTK fehlt)
-if [ "$UI" = "zenity" ] && [ "$CLASSIC" = 0 ] && { [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; } && \
+if [ "$UI" = "zenity" ] && [ "$CLASSIC" = 0 ] && [ -n "$WAYLAND_DISPLAY$DISPLAY" ] && \
    python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' 2>/dev/null; then
   exec python3 "$HERE/tools/wizard.py" "$@"
 fi
 if [ "$UI" != "answers" ]; then
-  { [ -z "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ]; } && UI="text"
+  [ -z "$WAYLAND_DISPLAY$DISPLAY" ] && UI="text"
   command -v zenity >/dev/null || UI="text"
 fi
 
 # Per Doppelklick gestartet? -> in einem Terminalfenster neu öffnen (für die Passwortabfrage)
-if [ "$UI" != "answers" ] && [ ! -t 0 ] && [ -z "$MONTERRA_IN_TERM" ] && { [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; }; then
+if [ "$UI" != "answers" ] && [ ! -t 0 ] && [ -z "$MONTERRA_IN_TERM" ] && [ -n "$WAYLAND_DISPLAY$DISPLAY" ]; then
   export MONTERRA_IN_TERM=1
   if command -v gnome-terminal >/dev/null; then exec gnome-terminal --title="Monterra" -- bash "$0" "$@"
   elif command -v x-terminal-emulator >/dev/null; then exec x-terminal-emulator -e bash "$0" "$@"; fi
@@ -238,9 +239,44 @@ sudo_keepalive() {
   return 0
 }
 
-restart_cinnamon() {
-  gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
-    --method org.Cinnamon.RestartCinnamon true >/dev/null 2>&1 || true
+# Installieren nur unter Linux Mint 27 (Cinnamon 6.8 oder neuer) in der Wayland-Sitzung.
+# Gibt den Schlüssel der Meldung aus, wenn es hier nicht geht (leer = in Ordnung).
+# MONTERRA_SKIP_CHECK=1 überspringt die Prüfung (nur für Tests).
+env_problem() {
+  [ "$MONTERRA_SKIP_CHECK" = 1 ] && return 0
+  [ "$XDG_SESSION_TYPE" = wayland ] || { echo S_E_NEED_WAYLAND; return 0; }
+  local v; v="$(cinnamon --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)"
+  [ -n "$v" ] && ! printf '6.8\n%s\n' "$v" | sort -V -C && echo S_E_NEED_MINT27
+  return 0
+}
+
+# Erweiterungen früherer Versionen, die es nicht mehr gibt: Fensterschatten (bis 1.7, wirkten
+# unter Wayland nur auf X11-Programme) und Fenstergröße/-position merken (bis 1.7)
+RETIRED_EXT=(monterra-window-shadows@monterra monterra-fenster@monterra
+             monterra-window-size@monterra monterra-fenstergroesse@monterra)
+
+has_retired() {
+  local uuid
+  for uuid in "${RETIRED_EXT[@]}"; do
+    [ -d "$HOME/.local/share/cinnamon/extensions/$uuid" ] && return 0
+  done
+  return 1
+}
+
+# abschalten und löschen, samt Übersetzungen, Einstellungen und gemerkten Fenstergrößen
+drop_retired() {
+  python3 - "${RETIRED_EXT[@]}" <<'PY'
+import ast, subprocess, sys
+raw = subprocess.run(["gsettings", "get", "org.cinnamon", "enabled-extensions"], capture_output=True, text=True).stdout.strip().replace("@as ", "")
+items = [i for i in (ast.literal_eval(raw) if raw else []) if i not in sys.argv[1:]]
+subprocess.run(["gsettings", "set", "org.cinnamon", "enabled-extensions", str(items)], check=True)
+PY
+  local uuid
+  for uuid in "${RETIRED_EXT[@]}"; do
+    rm -rf "$HOME/.local/share/cinnamon/extensions/$uuid" "$HOME/.config/cinnamon/spices/$uuid"
+    rm -f "$HOME"/.local/share/locale/*/LC_MESSAGES/"$uuid".mo
+  done
+  rm -f "$HOME/.config/monterra/fenstergroessen.json"
 }
 
 failed_report() {
@@ -285,6 +321,15 @@ if [ "$UI" != "answers" ]; then
     uninstall "$S_MODE_UNINSTALL") || abort
 fi
 [ -z "$MODE" ] && abort
+if [ "$MODE" = "install" ]; then
+  PROBLEM="$(env_problem)"
+  if [ -n "$PROBLEM" ]; then
+    # shellcheck disable=SC2059
+    msg="$(printf "${!PROBLEM}" "$(cinnamon --version 2>/dev/null | grep -oE '[0-9.]+' | head -1)")"
+    if [ "$UI" = "answers" ]; then echo "@@INFO $msg"; echo "@@DONE error"; else info "$msg"; fi
+    exit 1
+  fi
+fi
 
 # ================================================================== UNINSTALL
 if [ "$MODE" = "uninstall" ]; then
@@ -294,11 +339,10 @@ if [ "$MODE" = "uninstall" ]; then
     step "$S_UN_MENUBAR" bash "$HERE/tools/menubar.sh" --remove
   [ -f "$HOME/.local/share/cinnamon/extensions/monterra-dock@monterra/extension.js" ] && \
     step "$S_UN_DOCK" bash "$HERE/tools/dock.sh" --remove
-  { [ -d "$HOME/.local/share/cinnamon/extensions/monterra-window-shadows@monterra" ] || [ -d "$HOME/.local/share/cinnamon/extensions/monterra-fenster@monterra" ]; } && \
-    step "$S_UN_WINDOWS" bash "$HERE/tools/window-shadows.sh" --remove
+  has_retired && step "$S_UN_RETIRED" drop_retired
   step "$S_UN_SETGRID" bash "$HERE/tools/settings-grid.sh" --remove
-  { [ -d "$HOME/.local/share/cinnamon/extensions/monterra-window-size@monterra" ] || [ -d "$HOME/.local/share/cinnamon/extensions/monterra-fenstergroesse@monterra" ]; } && \
-    step "$S_UN_WINSIZE" bash "$HERE/tools/window-size.sh" --remove
+  [ -d "$HOME/.local/share/cinnamon/extensions/monterra-lock-screen@monterra" ] && \
+    step "$S_UN_LOCK" bash "$HERE/tools/lock-screen.sh" --remove
   [ -f "$HOME/.config/autostart/monterra-automatik.desktop" ] && \
     step "$S_UN_AUTO" bash "$HERE/tools/auto-icons.sh" --remove
   # selbst gestaltete Symbole gehen mit ~/.icons/Monterra-Local verloren – vorher als Datei sichern
@@ -329,12 +373,11 @@ if [ "$MODE" = "uninstall" ]; then
       step "$S_UN_LOGIN" sudo bash "$HERE/tools/login-screen.sh" --remove
   fi
   step "$S_UN_RESTORE" bash "$HERE/tools/setup.sh" --restore
-  [ -f "$HERE/tools/gtk4_apps.py" ] && step "$S_UN_GTK4" python3 "$HERE/tools/gtk4_apps.py" remove
+  step "$S_UN_GTK4" python3 "$HERE/tools/gtk4_apps.py" remove
   [ "$SUDO_OK" = 1 ] && [ -f /usr/share/cinnamon-background-properties/monterra.xml ] && \
     step "$S_UN_WALLPAPERS" sudo bash "$HERE/tools/wallpapers.sh" --remove
   pkill -f "monterra/(accent|akzent)-sync[.]sh" 2>/dev/null   # Abgleich beenden (eigener Aufruf, damit pkill den Schritt nicht selbst trifft)
   step "$S_UN_FILES" bash -c 'rm -rf ~/.themes/Monterra ~/.themes/Monterra-* ~/.config/autostart/monterra-accent-sync.desktop ~/.config/autostart/monterra-akzent-sync.desktop ~/.local/share/monterra ~/.config/monterra ~/.config/cinnamon/spices/monterra-*@monterra ~/.config/monterra-paket.conf ~/.icons/Monterra ~/.icons/Monterra-* ~/.config/monterra-buttons.conf ~/.config/monterra-buttons-side.conf ~/.config/monterra-akzent.conf ~/.config/monterra-sprache.conf ~/.config/monterra-firefox.conf'
-  restart_cinnamon
   if [ ${#FAILED[@]} -eq 0 ]; then info "$S_UN_DONE"; else failed_report; fi
   [ "$UI" = "answers" ] && { [ ${#FAILED[@]} -eq 0 ] && echo "@@DONE ok" || echo "@@DONE failed"; }
   exit 0
@@ -353,9 +396,10 @@ match_accent() {   # $1 = Motiv-Schlüssel oder keep
   fi
   echo "$m"
 }
-# Fensterschatten: nur vorausgewählt, wenn schon eingerichtet (sonst bleiben Mints Standardschatten)
-HAS_WIN=off
-{ [ -d "$HOME/.local/share/cinnamon/extensions/monterra-window-shadows@monterra" ] || [ -d "$HOME/.local/share/cinnamon/extensions/monterra-fenster@monterra" ]; } && HAS_WIN=on
+
+# Sperrbildschirm (neu in 1.8): vorgewählt, außer er wurde früher bewusst abgewählt
+HAS_LOCK=on
+[ -f "$HOME/.config/monterra/lock-screen.off" ] && HAS_LOCK=off
 
 # Vorbelegung: bei einer Aktualisierung die bisherige Wahl
 CUR_VAR=light
@@ -376,7 +420,7 @@ LAYOUT=$(radio menubar-dock "$S_Q_LAYOUT" \
   dock-only     "$S_LAYOUT_DOCK_ONLY" \
   keep          "$S_LAYOUT_KEEP") || abort
 
-# Hintergrund: fünf Motive (mit Vorschaubildern)
+# Hintergrund: sechs Motive (mit Vorschaubildern)
 [ "$VARIANT" = dark ] && VS=Dark || VS=Light
 PV="$HERE/previews/picker"
 if [ "$HAS_PICK" = 1 ]; then
@@ -411,13 +455,8 @@ fi
 [ -n "$AKZ" ] || abort
 
 # Fensterknöpfe: Schieberegler 14–32 px in 2er-Schritten (bisherige Wahl vorbelegt)
-CUR_BTN=16
-if [ -f "$HOME/.config/monterra-buttons.conf" ]; then
-  case "$(cat "$HOME/.config/monterra-buttons.conf")" in
-    gross) CUR_BTN=22 ;; sehr-gross) CUR_BTN=28 ;; normal) CUR_BTN=16 ;;
-    *) c="$(cat "$HOME/.config/monterra-buttons.conf")"; [[ "$c" =~ ^[0-9]+$ ]] && CUR_BTN="$c" ;;
-  esac
-fi
+CUR_BTN="$(cat "$HOME/.config/monterra-buttons.conf" 2>/dev/null)"
+[[ "$CUR_BTN" =~ ^[0-9]+$ ]] || CUR_BTN=16
 BUTTONS=$(slider "$S_Q_BUTTONS" 14 32 2 "$CUR_BTN") || abort
 [[ "$BUTTONS" =~ ^[0-9]+$ ]] || BUTTONS=$CUR_BTN
 [ $((BUTTONS % 2)) -ne 0 ] && BUTTONS=$((BUTTONS - 1))
@@ -439,8 +478,7 @@ EXTRAS=$(check "$S_Q_EXTRAS" \
   appicons on  "$S_X_APPICONS" \
   auto     on  "$S_X_AUTO" \
   werkst   on  "$S_X_WERKST" \
-  fenster  "$HAS_WIN" "$S_X_WINDOWS" \
-  fgroesse on  "$S_X_WINSIZE" \
+  lock     "$HAS_LOCK" "$S_X_LOCK" \
   setgrid  on  "$S_X_SETGRID" \
   firefox  "$HAS_FIREFOX" "$S_X_FIREFOX" \
   thunderb "$HAS_TB" "$S_X_THUNDERBIRD" \
@@ -471,8 +509,7 @@ has font     && list="$list\n   • $S_L_FONT"
 has appicons && list="$list\n   • $S_L_APPICONS"
 has auto     && list="$list\n   • $S_L_AUTO"
 has werkst   && list="$list\n   • $S_L_WERKST"
-has fenster  && list="$list\n   • $S_L_WINDOWS"
-has fgroesse && list="$list\n   • $S_L_WINSIZE"
+has lock     && list="$list\n   • $S_L_LOCK"
 has setgrid  && list="$list\n   • $S_L_SETGRID"
 has firefox  && list="$list\n   • $S_L_FIREFOX"
 has thunderb && list="$list\n   • $S_L_THUNDERBIRD"
@@ -529,16 +566,15 @@ if has setgrid; then
 elif grep -qs "Monterra – Starter" "$HOME/.local/bin/cinnamon-settings"; then
   step "$S_UN_SETGRID" bash "$HERE/tools/settings-grid.sh" --remove
 fi
-if has fgroesse; then
-  step "$S_I_WINSIZE" bash "$HERE/tools/window-size.sh"
-elif [ -d "$HOME/.local/share/cinnamon/extensions/monterra-window-size@monterra" ] || [ -d "$HOME/.local/share/cinnamon/extensions/monterra-fenstergroesse@monterra" ]; then
-  step "$S_UN_WINSIZE" bash "$HERE/tools/window-size.sh" --remove
+if has lock; then
+  rm -f "$HOME/.config/monterra/lock-screen.off"
+  step "$S_I_LOCK" bash "$HERE/tools/lock-screen.sh"
+else
+  mkdir -p "$HOME/.config/monterra" && touch "$HOME/.config/monterra/lock-screen.off"
+  [ -d "$HOME/.local/share/cinnamon/extensions/monterra-lock-screen@monterra" ] && \
+    step "$S_UN_LOCK" bash "$HERE/tools/lock-screen.sh" --remove
 fi
-if has fenster; then
-  step "$S_I_WINDOWS" bash "$HERE/tools/window-shadows.sh"
-elif [ "$HAS_WIN" = on ]; then
-  step "$S_UN_WINDOWS" bash "$HERE/tools/window-shadows.sh" --remove
-fi
+has_retired && step "$S_UN_RETIRED" drop_retired
 has firefox  && step "$S_I_FIREFOX" bash "$HERE/tools/firefox.sh"
 has thunderb && step "$S_I_THUNDERBIRD" bash "$HERE/tools/thunderbird.sh"
 
@@ -553,7 +589,7 @@ if [ "$SUDO_OK" = 1 ]; then
     fi
   fi
   if has login; then
-    # Anmelde-Hintergrund passend zum Desktop-Motiv (weichgezeichnet)
+    # Anmelde-Hintergrund passend zum Desktop-Motiv (Milchglas)
     LMOT="$WALL"
     if [ "$LMOT" = keep ]; then             # Farbe des gerade eingestellten Monterra-Hintergrunds
       cur="$(gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null)"
@@ -569,10 +605,6 @@ if [ "$SUDO_OK" = 1 ]; then
 elif has folders || has splash || has login; then
   FAILED+=("$S_I_NO_PASSWORD")
 fi
-
-# 6) Cinnamon neu laden
-echo; echo "▶ $S_I_RESTART"
-restart_cinnamon
 
 DONE_MSG="$S_I_DONE_HEAD"
 if has splash && has login; then DONE_MSG="$DONE_MSG\n\n$S_I_DONE_BOTH"

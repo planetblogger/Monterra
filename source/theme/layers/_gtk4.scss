@@ -77,4 +77,21 @@ window.tiled > .titlebar, window.tiled > headerbar {
 }
 
 popover > contents { border-radius: 10px; }
+
+// Rechtsklick- und Knopfmenüs wie in GTK 3 und der Menüleiste: Einträge als abgerundete
+// Fläche in der Akzentfarbe
+popover.menu {
+  > contents { padding: 5px; }
+  modelbutton {
+    min-height: 26px;
+    padding: 0 10px;
+    border-radius: 5px;
+    &:hover, &:selected {
+      color: $selected_fg_color;
+      background-color: $accent_color;
+      accelerator, arrow, image { color: $selected_fg_color; }
+    }
+  }
+  separator { margin: 4px 5px; }
+}
 tooltip.background { border-radius: 6px; }

@@ -44,7 +44,6 @@ const RANGE = 3.2;           // magnification reaches this many icon widths to e
 let dock = null;
 
 // ---------------------------------------------------------------- helpers
-function scale() { return global.ui_scale || 1; }
 
 function primaryMonitor() { return Main.layoutManager.primaryMonitor; }
 
@@ -97,22 +96,22 @@ class DockItem {
         return this.app.create_icon_texture(size);
     }
 
-    // geometry in physical pixels, set by the dock once per frame
-    place(x, y, fp, size, s) {
+    // geometry in pixels, set by the dock once per frame
+    place(x, y, fp, size) {
         this.actor.set_position(x, y);
-        this.actor.set_size(Math.max(1, fp), size + UNDER * s);
+        this.actor.set_size(Math.max(1, fp), size + UNDER);
         this.iconBox.set_position((fp - size) / 2, 0);
         this.iconBox.set_size(Math.max(1, size), Math.max(1, size));
-        const f = size / (MAX_RENDER * s);
+        const f = size / MAX_RENDER;
         this.icon.set_scale(f, f);
         const dw = this.dot.width;
-        this.dot.set_position((fp - dw) / 2, size + 3 * s);
+        this.dot.set_position((fp - dw) / 2, size + 3);
     }
 
     get_app_id() { return this.app.get_id(); }
 
     getDragActor() {
-        const size = Math.max(16, Math.round((this.dock.sizeOf(this) || this.dock.baseSize * scale()) / scale()));
+        const size = Math.max(16, Math.round(this.dock.sizeOf(this) || this.dock.baseSize));
         return this._makeIcon(size);
     }
 
@@ -190,7 +189,7 @@ class DockItem {
         if (this._bounceId)
             return;
         let n = 0;
-        const h = this.dock.baseSize * 0.32 * scale();
+        const h = this.dock.baseSize * 0.32;
         const step = () => {
             if (n++ >= 3 || this.updateRunningQuiet()) {
                 this._bounceId = 0;
@@ -229,7 +228,7 @@ class DockItem {
                 if (!box) return [x, y];
                 const [, top] = box.get_transformed_position();
                 const h = this.menu.actor.get_preferred_size()[3];
-                return [x, Math.max(0, Math.min(y, Math.round(top - h - 6 * scale())))];
+                return [x, Math.max(0, Math.min(y, Math.round(top - h - 6)))];
             };
             Main.uiGroup.add_child(this.menu.actor);
             this.menu.actor.hide();
@@ -357,7 +356,7 @@ class TrashItem {
         this.actor.connect("button-release-event", (a, e) => this._onRelease(e));
     }
 
-    place(x, y, fp, size, s) { DockItem.prototype.place.call(this, x, y, fp, size, s); }
+    place(x, y, fp, size) { DockItem.prototype.place.call(this, x, y, fp, size); }
     updateRunning() { return false; }
 
     _update() {
@@ -423,9 +422,8 @@ class DockSeparator {
     }
 
     getDragActor() {
-        const s = scale();
         const w = new St.Widget({ style_class: "monterra-dock-separator monterra-dock-separator-drag" });
-        w.set_size(Math.max(2, Math.round(2 * s)), Math.round(this.dock.baseSize * 0.7 * s));
+        w.set_size(2, Math.round(this.dock.baseSize * 0.7));
         return w;
     }
 
@@ -447,7 +445,7 @@ class DockSeparator {
                 if (!box) return [x, y];
                 const [, top] = box.get_transformed_position();
                 const h = this.menu.actor.get_preferred_size()[3];
-                return [x, Math.max(0, Math.min(y, Math.round(top - h - 6 * scale())))];
+                return [x, Math.max(0, Math.min(y, Math.round(top - h - 6)))];
             };
             Main.uiGroup.add_child(this.menu.actor);
             this.menu.actor.hide();
@@ -558,7 +556,6 @@ class MonterraDock {
         this._connect(global.window_manager, "minimize", () => this._queueOverlap());
         this._connect(global.window_manager, "unminimize", () => this._queueOverlap());
         this._connect(Main.layoutManager, "monitors-changed", () => { this._updateStruts(); this.kick(); });
-        this._connect(global, "scale-changed", () => this.rebuild());
         this._themeSettings = new Gio.Settings({ schema_id: "org.cinnamon.theme" });
         this._connect(this._themeSettings, "changed::name", () => this._applyStyle());
 
@@ -679,8 +676,7 @@ class MonterraDock {
             return;
         }
         this._rebuildPending = false;
-        const s = scale();
-        const baseS = this.baseSize * s;
+        const baseS = this.baseSize;
         const favs = AppFavorites.getAppFavorites().getFavorites();
         const favIds = favs.map(a => a.get_id());
         const running = Cinnamon.AppSystem.get_default().get_running()
@@ -714,10 +710,10 @@ class MonterraDock {
             if (!sl) {
                 const sep = new DockSeparator(this);
                 this.container.add_child(sep.actor);
-                sl = { kind: "sep", user: true, sep, cur: this._built ? 0 : SEP_W * s, rest: 0 };
+                sl = { kind: "sep", user: true, sep, cur: this._built ? 0 : SEP_W, rest: 0 };
             }
             sl.dying = false;
-            sl.rest = SEP_W * s;
+            sl.rest = SEP_W;
             sl.sep.actor.reactive = true;
             order.push(sl);
         };
@@ -725,11 +721,11 @@ class MonterraDock {
             sepPos.filter(p => p === i).forEach(useSep);
             useItem(a, true);
         });
-        this._sepRun.rest = favs.length > 0 && runningShown.length > 0 ? SEP_W * s : 0;
+        this._sepRun.rest = favs.length > 0 && runningShown.length > 0 ? SEP_W : 0;
         order.push(this._sepRun);
         runningShown.forEach(a => useItem(a, false));
 
-        this._sepTrash.rest = this.showTrash && order.some(sl => sl.kind === "item") ? SEP_W * s : 0;
+        this._sepTrash.rest = this.showTrash && order.some(sl => sl.kind === "item") ? SEP_W : 0;
         order.push(this._sepTrash);
         let trashSlot = this.slots.find(sl => sl.kind === "item" && sl.item === this.trash);
         if (this.showTrash) {
@@ -780,31 +776,29 @@ class MonterraDock {
     _updateDots() { this.itemSlots().forEach(sl => sl.item.updateRunning()); }
 
     // footprint of a slot of width w: items carry their spacing, which fades with their size
-    _fp(sl, w, s) {
+    _fp(sl, w) {
         if (sl.kind !== "item") return w;
-        const baseS = this.baseSize * s;
-        return w + SPACING * s * Math.min(1, w / Math.max(1, baseS));
+        return w + SPACING * Math.min(1, w / Math.max(1, this.baseSize));
     }
 
-    _restWidth(s) {
-        let w = 2 * (PAD_X - SPACING / 2) * s;
-        this.slots.forEach(sl => { w += this._fp(sl, sl.rest, s); });
+    _restWidth() {
+        let w = 2 * (PAD_X - SPACING / 2);
+        this.slots.forEach(sl => { w += this._fp(sl, sl.rest); });
         return w;
     }
 
-    _bgHeight(s) { return (this.baseSize + PAD_TOP + UNDER) * s; }
+    _bgHeight() { return this.baseSize + PAD_TOP + UNDER; }
 
     // strut and hot edge follow the *resting* size of the dock
     _updateStruts() {
         const m = primaryMonitor();
         if (!m || !this.strut) return;
-        const s = scale();
-        const restW = this._restWidth(s);
-        const bgH = this._bgHeight(s) + MARGIN * s;
+        const restW = this._restWidth();
+        const bgH = this._bgHeight() + MARGIN;
         this.strut.set_size(Math.round(restW), this.autohide ? 0 : Math.round(bgH));
         this.strut.set_position(Math.round(m.x + (m.width - restW) / 2), Math.round(m.y + m.height - (this.autohide ? 0 : bgH)));
-        const hw = Math.round(Math.max(restW, 200 * s));
-        this.hotEdge.set_size(hw, Math.max(2, Math.round(2 * s)));
+        const hw = Math.round(Math.max(restW, 200));
+        this.hotEdge.set_size(hw, 2);
         this.hotEdge.set_position(Math.round(m.x + (m.width - hw) / 2), m.y + m.height - this.hotEdge.height);
         this.hotEdge.visible = !!this.autohide;
     }
@@ -826,15 +820,14 @@ class MonterraDock {
         }
         const m = primaryMonitor();
         if (!m) return false;
-        const s = scale();
         const t = nowSec();
         const dt = Math.max(0.001, Math.min(0.05, t - this._last));
         this._last = t;
         const [px, py] = global.get_pointer();
-        const baseS = this.baseSize * s;
-        const edge = (PAD_X - SPACING / 2) * s;
-        const bottom = m.y + m.height - MARGIN * s;
-        const bgH = this._bgHeight(s);
+        const baseS = this.baseSize;
+        const edge = PAD_X - SPACING / 2;
+        const bottom = m.y + m.height - MARGIN;
+        const bgH = this._bgHeight();
         let moving = false;
 
         // where is the pointer, what are we doing?
@@ -866,7 +859,7 @@ class MonterraDock {
         const amp = this._amp;
 
         // unmagnified layout (current widths) – reference for magnification and anchoring
-        const baseFps = this.slots.map(sl => this._fp(sl, sl.cur, s));
+        const baseFps = this.slots.map(sl => this._fp(sl, sl.cur));
         const baseW = 2 * edge + baseFps.reduce((a, b) => a + b, 0);
         const baseLeft = m.x + (m.width - baseW) / 2;
 
@@ -886,12 +879,12 @@ class MonterraDock {
         });
         let W = 2 * edge, maxSize = 0;
         const fps = this.slots.map((sl, i) => {
-            const f = this._fp(sl, widths[i], s);
+            const f = this._fp(sl, widths[i]);
             W += f;
             if (sl.kind === "item") maxSize = Math.max(maxSize, widths[i]);
             return f;
         });
-        const H = Math.max(bgH, maxSize + (PAD_TOP / 2 + UNDER) * s);
+        const H = Math.max(bgH, maxSize + PAD_TOP / 2 + UNDER);
 
         // horizontal anchor
         const anchored = amp > 0 && !dragging;
@@ -934,14 +927,14 @@ class MonterraDock {
         this.container.set_size(W, H);
         this.bg.set_position(0, H - bgH);
         this.bg.set_size(W, bgH);
-        const iconBottom = H - UNDER * s;
+        const iconBottom = H - UNDER;
         let x = edge;
         let hovered = null, hoverCx = 0, hoverTop = 0;
         this.slots.forEach((sl, i) => {
             const f = fps[i];
             if (sl.kind === "item") {
                 const w = widths[i];
-                sl.item.place(x, iconBottom - w, f, w, s);
+                sl.item.place(x, iconBottom - w, f, w);
                 sl.shown = w;
                 if (inside && !sl.dying && px >= L + x && px < L + x + f) {
                     hovered = sl.item;
@@ -949,9 +942,9 @@ class MonterraDock {
                     hoverTop = top + iconBottom - w;
                 }
             } else if (sl.kind === "sep") {
-                const lw = Math.max(1, Math.round(s));
+                const lw = 1;
                 const h = Math.round(baseS * 0.7);
-                const op = Math.round(255 * Math.min(1, f / (SEP_W * s)));
+                const op = Math.round(255 * Math.min(1, f / SEP_W));
                 if (sl.user) {
                     sl.sep.actor.set_position(x, iconBottom - baseS);
                     sl.sep.actor.set_size(Math.max(1, f), Math.max(1, baseS));
@@ -1036,7 +1029,7 @@ class MonterraDock {
     _positionLabel(cx, iconTop) {
         const [, lw] = this.label.get_preferred_width(-1);
         const [, lh] = this.label.get_preferred_height(lw);
-        this.label.set_position(Math.round(cx - lw / 2), Math.round(iconTop - lh - 10 * scale()));
+        this.label.set_position(Math.round(cx - lw / 2), Math.round(iconTop - lh - 10));
     }
 
     hideLabel() {
@@ -1080,7 +1073,7 @@ class MonterraDock {
 
     _restoreDragged(item) {
         const sl = this._slotOf(item);
-        if (sl && !sl.dying) sl.rest = item.isMonterraSeparator ? SEP_W * scale() : this.baseSize * scale();
+        if (sl && !sl.dying) sl.rest = item.isMonterraSeparator ? SEP_W : this.baseSize;
         item.actor.opacity = 255;
         this.kick();
     }
@@ -1098,10 +1091,10 @@ class MonterraDock {
     _dropIndex(source, px) {
         const units = this._units();
         const ownUnpinned = source instanceof DockItem && !source.pinned;
-        let x = this._geo ? this._geo.L + (PAD_X - SPACING / 2) * scale() : 0;
+        let x = this._geo ? this._geo.L + PAD_X - SPACING / 2 : 0;
         let idx = 0, pinnedEnd = x;
         for (const sl of this.slots) {
-            const f = this._fp(sl, sl.cur, scale());
+            const f = this._fp(sl, sl.cur);
             if (units.includes(sl)) {
                 if (px > x + f / 2) idx = units.indexOf(sl) + 1;
                 pinnedEnd = x + f;
@@ -1110,7 +1103,7 @@ class MonterraDock {
             }
             x += f;
         }
-        if (ownUnpinned && px > pinnedEnd + this.baseSize * scale() * 0.5)
+        if (ownUnpinned && px > pinnedEnd + this.baseSize * 0.5)
             return null;                        // a running app moved within the running area: nothing to pin
         return idx;
     }
@@ -1131,7 +1124,7 @@ class MonterraDock {
 
     _onDragMotion(e) {
         const g = this._geo;
-        const pad = 12 * scale();
+        const pad = 12;
         if (g && !(e.x >= g.L - pad && e.x <= g.L + g.W + pad && e.y >= g.top - 2 * pad))
             this._clearDrop();
         return DND.DragMotionResult.CONTINUE;
@@ -1151,7 +1144,7 @@ class MonterraDock {
                                                           (sl.kind === "sep" && sl.user) ? i : acc, -1);
             pos = last + 1;
         }
-        const gapW = this._isOwnSeparator(source) ? SEP_W * scale() : (this.baseSize + SPACING) * scale();
+        const gapW = this._isOwnSeparator(source) ? SEP_W : this.baseSize + SPACING;
         let gap = [this.slots[pos - 1], this.slots[pos]].find(sl => sl && sl.kind === "gap");
         if (!gap) {
             gap = { kind: "gap", cur: 0, rest: 0 };
@@ -1188,8 +1181,7 @@ class MonterraDock {
         const id = source.get_app_id();
         const favs = AppFavorites.getAppFavorites();
         const gi = this.slots.indexOf(gap);
-        const s = scale();
-        const width = Math.max(0, gap.cur - SPACING * s);
+        const width = Math.max(0, gap.cur - SPACING);
 
         // put the item into the gap right away (no jump), then store the new order
         let sl = this.slots.find(x => x.kind === "item" && !x.dying && x.item.app.get_id && x.item.app.get_id() === id);
@@ -1205,7 +1197,7 @@ class MonterraDock {
         }
         if (sl) {
             sl.cur = width;
-            sl.rest = this.baseSize * s;
+            sl.rest = this.baseSize;
             sl.dying = false;
             sl.item.pinned = true;
             sl.item.actor.opacity = 255;
@@ -1238,7 +1230,7 @@ class MonterraDock {
         if (sl && this.slots.includes(gap)) {
             this.slots.splice(this.slots.indexOf(sl), 1);
             sl.cur = gap.cur;
-            sl.rest = SEP_W * scale();
+            sl.rest = SEP_W;
             this.slots.splice(this.slots.indexOf(gap), 1, sl);
         }
         sep.actor.opacity = 255;
@@ -1294,9 +1286,8 @@ class MonterraDock {
             return;
         }
         const m = primaryMonitor();
-        const s = scale();
-        const w = this._restWidth(s);
-        const top = m.y + m.height - this._bgHeight(s) - MARGIN * s;
+        const w = this._restWidth();
+        const top = m.y + m.height - this._bgHeight() - MARGIN;
         const left = m.x + (m.width - w) / 2, right = left + w;
         const ws = global.workspace_manager.get_active_workspace();
         const overlap = ws.list_windows().some(win => {
@@ -1313,7 +1304,7 @@ class MonterraDock {
         if (this._hidden) return;
         this._hidden = true;
         this.hideLabel();
-        this.container.ease({ translation_y: this.container.height + MARGIN * scale() + 4, duration: 220,
+        this.container.ease({ translation_y: this.container.height + MARGIN + 4, duration: 220,
                               mode: Clutter.AnimationMode.EASE_IN_QUAD,
                               onComplete: () => this._syncInputRegion() });
     }

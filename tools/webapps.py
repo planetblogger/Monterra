@@ -144,7 +144,7 @@ def apply(only_new=False):
     subprocess.run(["update-desktop-database", str(APPS)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if only_new and not done:
         return 0
-    print("\nFertig. Das Menü aktualisiert sich nach wenigen Sekunden; im Panel ggf. Cinnamon neu laden (Alt+F2, r).")
+    print("\nFertig. Das Menü aktualisiert sich nach wenigen Sekunden; im Panel und Dock spätestens nach dem nächsten Anmelden.")
     print("Rückgängig: python3 tools/webapps.py restore")
 
 

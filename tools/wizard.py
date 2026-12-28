@@ -63,8 +63,7 @@ EXTRAS = [  # key, Titel, Beschreibung, braucht Passwort
     ("appicons", "S_L_APPICONS", "S_W_XD_APPICONS", False),
     ("auto", "S_L_AUTO", "S_W_XD_AUTO", False),
     ("werkst", "S_L_WERKST", "S_W_XD_WERKST", False),
-    ("fenster", "S_L_WINDOWS", "S_W_XD_WINDOWS", False),
-    ("fgroesse", "S_L_WINSIZE", "S_W_XD_WINSIZE", False),
+    ("lock", "S_L_LOCK", "S_W_XD_LOCK", False),
     ("setgrid", "S_L_SETGRID", "S_W_XD_SETGRID", False),
     ("firefox", "S_L_FIREFOX", "S_W_XD_FIREFOX", False),
     ("thunderb", "S_L_THUNDERBIRD", "S_W_XD_THUNDERBIRD", False),
@@ -198,6 +197,28 @@ def label(text, cls=None, wrap=True, xalign=0.0, width=None, markup=False):
     return lab
 
 
+def cinnamon_version():
+    try:
+        out = subprocess.run(["cinnamon", "--version"], capture_output=True, text=True, timeout=10).stdout
+        m = re.search(r"(\d+)\.(\d+)", out)
+        return (int(m.group(1)), int(m.group(2))) if m else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def env_problem():
+    """Installing needs Linux Mint 27 (Cinnamon 6.8+) in the Wayland session – same check as setup.sh.
+    Returns the text key of the reason, or None."""
+    if os.environ.get("MONTERRA_SKIP_CHECK") == "1":
+        return None
+    if os.environ.get("XDG_SESSION_TYPE") != "wayland":
+        return "S_E_NEED_WAYLAND"
+    v = cinnamon_version()
+    if v and v < (6, 8):
+        return "S_E_NEED_MINT27"
+    return None
+
+
 def gsetting(schema, key):
     """current value as text ("" if the schema or key does not exist)"""
     try:
@@ -214,7 +235,7 @@ def svg_pixbuf(path, w, h=-1):
 
 
 class RoundedImage(Gtk.DrawingArea):
-    """Bild mit abgerundeten Ecken (scharf auch bei HiDPI)."""
+    """Bild mit abgerundeten Ecken."""
 
     def __init__(self, path, width, radius=10, height=None):
         super().__init__()
@@ -225,12 +246,11 @@ class RoundedImage(Gtk.DrawingArea):
         self.connect("draw", self._draw)
 
     def _load(self):
-        scale = max(1, self.get_scale_factor())
         try:
             src = GdkPixbuf.Pixbuf.new_from_file(self.path)
             h = self.h or round(src.get_height() * self.w / src.get_width())
             self.h = h
-            self.pix = src.scale_simple(self.w * scale, h * scale, GdkPixbuf.InterpType.HYPER)
+            self.pix = src.scale_simple(self.w, h, GdkPixbuf.InterpType.HYPER)
         except GLib.Error:
             self.h = self.h or round(self.w * 0.5625)
         self.set_size_request(self.w, self.h)
@@ -252,8 +272,6 @@ class RoundedImage(Gtk.DrawingArea):
         cr.close_path()
         cr.clip()
         if self.pix:
-            scale = max(1, self.get_scale_factor())
-            cr.scale(1 / scale, 1 / scale)
             Gdk.cairo_set_source_pixbuf(cr, self.pix, 0, 0)
             cr.paint()
         else:
@@ -263,7 +281,7 @@ class RoundedImage(Gtk.DrawingArea):
 
 
 class SvgImage(Gtk.DrawingArea):
-    """SVG-Symbol in Zielgröße, scharf bei HiDPI (selbst gezeichnet – auch innerhalb von Knöpfen sichtbar)."""
+    """SVG-Symbol in Zielgröße (selbst gezeichnet – auch innerhalb von Knöpfen sichtbar)."""
 
     def __init__(self, path, size):
         super().__init__()
@@ -275,14 +293,11 @@ class SvgImage(Gtk.DrawingArea):
         self._load()
 
     def _load(self):
-        scale = max(1, self.get_scale_factor())
-        self.pix = svg_pixbuf(self.path, self.size * scale, self.size * scale)
+        self.pix = svg_pixbuf(self.path, self.size, self.size)
         self.queue_draw()
 
     def _draw(self, w, cr):
         if self.pix:
-            scale = max(1, self.get_scale_factor())
-            cr.scale(1 / scale, 1 / scale)
             Gdk.cairo_set_source_pixbuf(cr, self.pix, 0, 0)
             cr.paint()
         return False
@@ -324,7 +339,7 @@ class Wizard(Gtk.Window):
             Gtk.Settings.get_default().props.gtk_theme_name or ""
         installed = os.path.exists(os.path.expanduser("~/.config/monterra-akzent.conf"))
         self.c = {
-            "mode": "install",
+            "mode": "uninstall" if env_problem() else "install",
             "variant": "dark" if "dark" in cur_theme.lower() else "light",
             "layout": self._current_layout() if installed else "menubar-dock",
             "wall": self._current_wall() if installed else "sky",
@@ -379,14 +394,11 @@ class Wizard(Gtk.Window):
         """what an earlier installation set up (a component switched off stays off)"""
         home = os.path.expanduser("~")
         def exists(*p): return any(os.path.exists(os.path.join(home, x) if not x.startswith("/") else x) for x in p)
-        ext = ".local/share/cinnamon/extensions/"
         found = {"font"}
         checks = {
             "appicons": [".icons/Monterra-Local"],
             "auto": [".config/autostart/monterra-automatik.desktop"],
             "werkst": [".local/share/applications/monterra-symbolwerkstatt.desktop"],
-            "fenster": [ext + "monterra-window-shadows@monterra", ext + "monterra-fenster@monterra"],
-            "fgroesse": [ext + "monterra-window-size@monterra", ext + "monterra-fenstergroesse@monterra"],
             "firefox": [".config/monterra-firefox.conf"],
             "thunderb": [".config/monterra-thunderbird.conf"],
             "folders": ["/usr/share/folder-color-switcher/colors.d/Monterra.json"],
@@ -395,6 +407,9 @@ class Wizard(Gtk.Window):
         for key, paths in checks.items():
             if exists(*paths):
                 found.add(key)
+        # the lock screen is new in 1.8: on, unless it was switched off on purpose
+        if not exists(".config/monterra/lock-screen.off"):
+            found.add("lock")
         try:
             if "Monterra" in open(os.path.join(home, ".local/bin/cinnamon-settings")).read():
                 found.add("setgrid")
@@ -426,14 +441,13 @@ class Wizard(Gtk.Window):
     def _default_extras(self):
         home = os.path.expanduser("~")
         def exists(*p): return any(os.path.exists(os.path.join(home, x)) for x in p)
-        ext = os.path.join(home, ".local/share/cinnamon/extensions")
-        on = {"font", "appicons", "auto", "werkst", "fgroesse", "setgrid", "folders", "splash", "login"}
+        on = {"font", "appicons", "auto", "werkst", "setgrid", "folders", "splash", "login"}
+        if not os.path.exists(os.path.join(home, ".config/monterra/lock-screen.off")):
+            on.add("lock")
         if exists(".mozilla/firefox", ".config/mozilla/firefox", ".var/app/org.mozilla.firefox", "snap/firefox/common/.mozilla/firefox"):
             on.add("firefox")
         if exists(".thunderbird", ".var/app/org.mozilla.Thunderbird", "snap/thunderbird/common/.thunderbird"):
             on.add("thunderb")
-        if os.path.isdir(os.path.join(ext, "monterra-window-shadows@monterra")) or os.path.isdir(os.path.join(ext, "monterra-fenster@monterra")):
-            on.add("fenster")
         return on
 
     # ------------------------------------------------------------ Hilfen
@@ -687,7 +701,17 @@ class Wizard(Gtk.Window):
             h.pack_start(v, True, True, 0)
             h.set_size_request(320, -1)
             items.append((key, h))
+        problem = env_problem()
+        if problem:
+            # only removing is possible here – say why, the install card is greyed out
+            v = cinnamon_version()
+            note = self.t(problem).replace("%s", "%d.%d" % v if v else "?").replace("\\n", "\n")
+            p.body.pack_start(label("⚠  " + note, "mw-desc", width=86), False, False, 4)
         p.body.pack_start(card_group(items, self.c["mode"], self._on_mode, columns=2), False, False, 0)
+        if problem:
+            for child in p.body.get_children()[-1].get_children():
+                if child.get_child() is items[0][1]:
+                    child.set_sensitive(False)
         return p
 
     def _on_lang(self, combo):

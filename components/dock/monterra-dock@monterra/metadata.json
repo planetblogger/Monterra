@@ -2,15 +2,8 @@
   "uuid": "monterra-dock@monterra",
   "name": "Monterra Dock",
   "description": "Slim, elegant dock: pinned and running apps, smooth magnification, drag-and-drop sorting, freely placeable separators, trash, auto-hide.",
-  "version": "1.5",
-  "cinnamon-version": [
-    "5.8",
-    "6.0",
-    "6.2",
-    "6.4",
-    "6.6",
-    "6.8"
-  ],
+  "version": "1.6",
+  "cinnamon-version": ["6.8"],
   "max-instances": 1,
   "author": "Monterra",
   "url": "https://github.com/planetblogger/Monterra"

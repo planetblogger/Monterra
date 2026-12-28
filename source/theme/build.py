@@ -8,6 +8,7 @@ Grundsatz: Mint-Y bleibt unverändert in seiner Struktur. Monterra ändert nur
      (#35a854 wird ersetzt, Rasterbilder werden umgefärbt),
   3. die Eckenradien (gleiche Stellen, größere Werte),
   4. eine kleine Schicht pro Bereich (layers/*.scss), die zuletzt geladen wird.
+Monterra ist für 100 % Skalierung gemacht: die doppelt großen Bilder (…@2.png) entfallen.
 Keine Eingriffe in den Fenstermanager, keine Erweiterungen, keine Zeicheneffekte.
 
   python3 build.py [MINT_THEMES_QUELLEN]
@@ -385,6 +386,39 @@ ButtonLayout=close,minimize,maximize:
 """
 
 
+def _first_arg(css: str, start: int):
+    """css[start] is just after '-gtk-scaled(' – return (first argument, index after the closing ')')."""
+    depth, i, first_end = 0, start, None
+    while i < len(css):
+        ch = css[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            if depth == 0:
+                return css[start:first_end if first_end is not None else i].strip(), i + 1
+            depth -= 1
+        elif ch == "," and depth == 0 and first_end is None:
+            first_end = i
+        i += 1
+    raise ValueError("unbalanced -gtk-scaled()")
+
+
+def strip_hidpi(theme: Path):
+    """Only 100 % scaling: -gtk-scaled(a, b) -> a, then remove the @2 images."""
+    for css in theme.rglob("*.css"):
+        text = css.read_text()
+        if "-gtk-scaled(" not in text:
+            continue
+        out, pos = [], 0
+        while (k := text.find("-gtk-scaled(", pos)) >= 0:
+            arg, end = _first_arg(text, k + len("-gtk-scaled("))
+            out += [text[pos:k], arg]
+            pos = end
+        css.write_text("".join(out) + text[pos:])
+    for f in theme.rglob("*@2*.png"):
+        f.unlink()
+
+
 def assemble(dark: bool):
     name = f"{NAME}-Dark" if dark else NAME
     variant = "dark" if dark else "light"
@@ -431,6 +465,7 @@ def assemble(dark: bool):
 
     for d in list(WORK.glob("libadwaita-*")) + list(WORK.glob("libadapta-*")):
         shutil.copytree(d, dest / d.name)
+    strip_hidpi(dest)
     return dest
 
 

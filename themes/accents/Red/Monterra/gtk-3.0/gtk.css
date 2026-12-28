@@ -1864,231 +1864,231 @@ switch {
     box-shadow: none; }
 
 switch {
-  background-image: -gtk-scaled(url("assets/switch.png"), url("assets/switch@2.png")); }
+  background-image: url("assets/switch.png"); }
 
 menuitem:hover switch,
 row:selected switch,
 infobar switch {
-  background-image: -gtk-scaled(url("assets/switch-selected.png"), url("assets/switch-selected@2.png")); }
+  background-image: url("assets/switch-selected.png"); }
 
 headerbar switch,
 .primary-toolbar switch,
 .primary-toolbar toolbar switch {
-  background-image: -gtk-scaled(url("assets/switch-header.png"), url("assets/switch-header@2.png")); }
+  background-image: url("assets/switch-header.png"); }
 
 switch:checked {
-  background-image: -gtk-scaled(url("assets/switch-active.png"), url("assets/switch-active@2.png")); }
+  background-image: url("assets/switch-active.png"); }
 
 menuitem:hover switch:checked,
 row:selected switch:checked,
 infobar switch:checked {
-  background-image: -gtk-scaled(url("assets/switch-active-selected.png"), url("assets/switch-active-selected@2.png")); }
+  background-image: url("assets/switch-active-selected.png"); }
 
 headerbar switch:checked,
 .primary-toolbar switch:checked,
 .primary-toolbar toolbar switch:checked {
-  background-image: -gtk-scaled(url("assets/switch-active-header.png"), url("assets/switch-active-header@2.png")); }
+  background-image: url("assets/switch-active-header.png"); }
 
 switch:disabled {
-  background-image: -gtk-scaled(url("assets/switch-insensitive.png"), url("assets/switch-insensitive@2.png")); }
+  background-image: url("assets/switch-insensitive.png"); }
 
 menuitem:hover switch:disabled,
 row:selected switch:disabled,
 infobar switch:disabled {
-  background-image: -gtk-scaled(url("assets/switch-insensitive-selected.png"), url("assets/switch-insensitive-selected@2.png")); }
+  background-image: url("assets/switch-insensitive-selected.png"); }
 
 headerbar switch:disabled,
 .primary-toolbar switch:disabled,
 .primary-toolbar toolbar switch:disabled {
-  background-image: -gtk-scaled(url("assets/switch-insensitive-header.png"), url("assets/switch-insensitive-header@2.png")); }
+  background-image: url("assets/switch-insensitive-header.png"); }
 
 switch:checked:disabled {
-  background-image: -gtk-scaled(url("assets/switch-active-insensitive.png"), url("assets/switch-active-insensitive@2.png")); }
+  background-image: url("assets/switch-active-insensitive.png"); }
 
 menuitem:hover switch:checked:disabled,
 row:selected switch:checked:disabled,
 infobar switch:checked:disabled {
-  background-image: -gtk-scaled(url("assets/switch-active-insensitive-selected.png"), url("assets/switch-active-insensitive-selected@2.png")); }
+  background-image: url("assets/switch-active-insensitive-selected.png"); }
 
 headerbar switch:checked:disabled,
 .primary-toolbar switch:checked:disabled,
 .primary-toolbar toolbar switch:checked:disabled {
-  background-image: -gtk-scaled(url("assets/switch-active-insensitive-header.png"), url("assets/switch-active-insensitive-header@2.png")); }
+  background-image: url("assets/switch-active-insensitive-header.png"); }
 
 .check,
 check,
 treeview.check {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-unchecked.png"), url("assets/checkbox-unchecked@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-unchecked.png"); }
 
 .osd check {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-unchecked-dark.png"), url("assets/checkbox-unchecked-dark@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-unchecked-dark.png"); }
 
 .view check:selected, iconview check:selected,
 treeview.check:selected,
 row:selected check,
 infobar check {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-unchecked-selected.png"), url("assets/checkbox-unchecked-selected@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-unchecked-selected.png"); }
 
 .check:disabled,
 check:disabled,
 treeview.check:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-unchecked-insensitive.png"), url("assets/checkbox-unchecked-insensitive@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-unchecked-insensitive.png"); }
 
 .osd check:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-unchecked-insensitive-dark.png"), url("assets/checkbox-unchecked-insensitive-dark@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-unchecked-insensitive-dark.png"); }
 
 .view check:disabled:selected, iconview check:disabled:selected,
 treeview.check:disabled:selected,
 row:selected check:disabled,
 infobar check:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-unchecked-insensitive-selected.png"), url("assets/checkbox-unchecked-insensitive-selected@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-unchecked-insensitive-selected.png"); }
 
 .check:indeterminate,
 check:indeterminate,
 treeview.check:indeterminate {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-mixed.png"), url("assets/checkbox-mixed@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-mixed.png"); }
 
 .osd check:indeterminate {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-mixed-dark.png"), url("assets/checkbox-mixed-dark@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-mixed-dark.png"); }
 
 .view check:indeterminate:selected, iconview check:indeterminate:selected,
 treeview.check:indeterminate:selected,
 row:selected check:indeterminate,
 infobar check:indeterminate {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-mixed-selected.png"), url("assets/checkbox-mixed-selected@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-mixed-selected.png"); }
 
 .check:indeterminate:disabled,
 check:indeterminate:disabled,
 treeview.check:indeterminate:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-mixed-insensitive.png"), url("assets/checkbox-mixed-insensitive@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-mixed-insensitive.png"); }
 
 .osd check:indeterminate:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-mixed-insensitive-dark.png"), url("assets/checkbox-mixed-insensitive-dark@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-mixed-insensitive-dark.png"); }
 
 .view check:indeterminate:disabled:selected, iconview check:indeterminate:disabled:selected,
 treeview.check:indeterminate:disabled:selected,
 row:selected check:indeterminate:disabled,
 infobar check:indeterminate:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-mixed-insensitive-selected.png"), url("assets/checkbox-mixed-insensitive-selected@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-mixed-insensitive-selected.png"); }
 
 .check:checked,
 check:checked,
 treeview.check:checked {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked.png"), url("assets/checkbox-checked@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-checked.png"); }
 
 .osd check:checked {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked-dark.png"), url("assets/checkbox-checked-dark@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-checked-dark.png"); }
 
 .view check:checked:selected, iconview check:checked:selected,
 treeview.check:checked:selected,
 row:selected check:checked,
 infobar check:checked {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked-selected.png"), url("assets/checkbox-checked-selected@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-checked-selected.png"); }
 
 .check:checked:disabled,
 check:checked:disabled,
 treeview.check:checked:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked-insensitive.png"), url("assets/checkbox-checked-insensitive@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-checked-insensitive.png"); }
 
 .osd check:checked:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked-insensitive-dark.png"), url("assets/checkbox-checked-insensitive-dark@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-checked-insensitive-dark.png"); }
 
 .view check:checked:disabled:selected, iconview check:checked:disabled:selected,
 treeview.check:checked:disabled:selected,
 row:selected check:checked:disabled,
 infobar check:checked:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked-insensitive-selected.png"), url("assets/checkbox-checked-insensitive-selected@2.png")); }
+  -gtk-icon-source: url("assets/checkbox-checked-insensitive-selected.png"); }
 
 .radio,
 radio,
 treeview.radio {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-unchecked.png"), url("assets/radio-unchecked@2.png")); }
+  -gtk-icon-source: url("assets/radio-unchecked.png"); }
 
 .osd radio {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-unchecked-dark.png"), url("assets/radio-unchecked-dark@2.png")); }
+  -gtk-icon-source: url("assets/radio-unchecked-dark.png"); }
 
 .view radio:selected, iconview radio:selected,
 treeview.radio:selected,
 row:selected radio,
 infobar radio {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-unchecked-selected.png"), url("assets/radio-unchecked-selected@2.png")); }
+  -gtk-icon-source: url("assets/radio-unchecked-selected.png"); }
 
 .radio:disabled,
 radio:disabled,
 treeview.radio:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-unchecked-insensitive.png"), url("assets/radio-unchecked-insensitive@2.png")); }
+  -gtk-icon-source: url("assets/radio-unchecked-insensitive.png"); }
 
 .osd radio:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-unchecked-insensitive-dark.png"), url("assets/radio-unchecked-insensitive-dark@2.png")); }
+  -gtk-icon-source: url("assets/radio-unchecked-insensitive-dark.png"); }
 
 .view radio:disabled:selected, iconview radio:disabled:selected,
 treeview.radio:disabled:selected,
 row:selected radio:disabled,
 infobar radio:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-unchecked-insensitive-selected.png"), url("assets/radio-unchecked-insensitive-selected@2.png")); }
+  -gtk-icon-source: url("assets/radio-unchecked-insensitive-selected.png"); }
 
 .radio:indeterminate,
 radio:indeterminate,
 treeview.radio:indeterminate {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-mixed.png"), url("assets/radio-mixed@2.png")); }
+  -gtk-icon-source: url("assets/radio-mixed.png"); }
 
 .osd radio:indeterminate {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-mixed-dark.png"), url("assets/radio-mixed-dark@2.png")); }
+  -gtk-icon-source: url("assets/radio-mixed-dark.png"); }
 
 .view radio:indeterminate:selected, iconview radio:indeterminate:selected,
 treeview.radio:indeterminate:selected,
 row:selected radio:indeterminate,
 infobar radio:indeterminate {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-mixed-selected.png"), url("assets/radio-mixed-selected@2.png")); }
+  -gtk-icon-source: url("assets/radio-mixed-selected.png"); }
 
 .radio:indeterminate:disabled,
 radio:indeterminate:disabled,
 treeview.radio:indeterminate:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-mixed-insensitive.png"), url("assets/radio-mixed-insensitive@2.png")); }
+  -gtk-icon-source: url("assets/radio-mixed-insensitive.png"); }
 
 .osd radio:indeterminate:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-mixed-insensitive-dark.png"), url("assets/radio-mixed-insensitive-dark@2.png")); }
+  -gtk-icon-source: url("assets/radio-mixed-insensitive-dark.png"); }
 
 .view radio:indeterminate:disabled:selected, iconview radio:indeterminate:disabled:selected,
 treeview.radio:indeterminate:disabled:selected,
 row:selected radio:indeterminate:disabled,
 infobar radio:indeterminate:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-mixed-insensitive-selected.png"), url("assets/radio-mixed-insensitive-selected@2.png")); }
+  -gtk-icon-source: url("assets/radio-mixed-insensitive-selected.png"); }
 
 .radio:checked,
 radio:checked,
 treeview.radio:checked {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-checked.png"), url("assets/radio-checked@2.png")); }
+  -gtk-icon-source: url("assets/radio-checked.png"); }
 
 .osd radio:checked {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-checked-dark.png"), url("assets/radio-checked-dark@2.png")); }
+  -gtk-icon-source: url("assets/radio-checked-dark.png"); }
 
 .view radio:checked:selected, iconview radio:checked:selected,
 treeview.radio:checked:selected,
 row:selected radio:checked,
 infobar radio:checked {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-checked-selected.png"), url("assets/radio-checked-selected@2.png")); }
+  -gtk-icon-source: url("assets/radio-checked-selected.png"); }
 
 .radio:checked:disabled,
 radio:checked:disabled,
 treeview.radio:checked:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-checked-insensitive.png"), url("assets/radio-checked-insensitive@2.png")); }
+  -gtk-icon-source: url("assets/radio-checked-insensitive.png"); }
 
 .osd radio:checked:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-checked-insensitive-dark.png"), url("assets/radio-checked-insensitive-dark@2.png")); }
+  -gtk-icon-source: url("assets/radio-checked-insensitive-dark.png"); }
 
 .view radio:checked:disabled:selected, iconview radio:checked:disabled:selected,
 treeview.radio:checked:disabled:selected,
 row:selected radio:checked:disabled,
 infobar radio:checked:disabled {
-  -gtk-icon-source: -gtk-scaled(url("assets/radio-checked-insensitive-selected.png"), url("assets/radio-checked-insensitive-selected@2.png")); }
+  -gtk-icon-source: url("assets/radio-checked-insensitive-selected.png"); }
 
 .view.content-view.check:not(.list), iconview.content-view.check:not(.list) {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-selectionmode.png"), url("assets/checkbox-selectionmode@2.png"));
+  -gtk-icon-source: url("assets/checkbox-selectionmode.png");
   background-color: transparent; }
 
 .view.content-view.check:checked:not(.list), iconview.content-view.check:checked:not(.list) {
-  -gtk-icon-source: -gtk-scaled(url("assets/checkbox-checked-selectionmode.png"), url("assets/checkbox-checked-selectionmode@2.png"));
+  -gtk-icon-source: url("assets/checkbox-checked-selectionmode.png");
   background-color: transparent; }
 
 checkbutton.text-button, radiobutton.text-button {
@@ -2315,8 +2315,7 @@ levelbar block.empty {
   border-color: rgba(0, 0, 0, 0.05); }
 
 frame {
-  border-radius: 6px;
-  background-color: #F2F2F2; }
+  border-radius: 6px; }
 
 frame > border,
 .frame {
@@ -2709,7 +2708,7 @@ paned.horizontal > separator {
     padding: 0;
     background-repeat: no-repeat;
     background-position: center;
-    background-image: -gtk-scaled(url("assets/pane-separator-vertical.png"), url("assets/pane-separator-vertical@2.png"));
+    background-image: url("assets/pane-separator-vertical.png");
     background-size: 2px 24px; }
 
 paned.vertical > separator {
@@ -2722,7 +2721,7 @@ paned.vertical > separator {
     padding: 0;
     background-repeat: no-repeat;
     background-position: center;
-    background-image: -gtk-scaled(url("assets/pane-separator.png"), url("assets/pane-separator@2.png"));
+    background-image: url("assets/pane-separator.png");
     background-size: 24px 2px; }
 
 infobar {
@@ -2957,7 +2956,7 @@ decoration {
     border-radius: 7px;
     box-shadow: none; }
   messagedialog.csd decoration {
-    border-radius: 10px; }
+    border-radius: 10px 10px 0 0; }
   .solid-csd decoration {
     border-radius: 0;
     margin: 0;
@@ -4111,6 +4110,8 @@ window.background.lightdm .lightdm-combo {
 @define-color theme_unfocused_text_color #1D1D1F;
 @define-color theme_unfocused_bg_color #F2F2F2;
 @define-color theme_unfocused_base_color #FFFFFF;
+@define-color theme_unfocused_selected_bg_color #FF3B30;
+@define-color theme_unfocused_selected_fg_color #FFFFFF;
 @define-color borders #CFCFCF;
 @define-color unfocused_borders #CFCFCF;
 @define-color warning_color #FF9500;
@@ -4364,13 +4365,52 @@ button.suggested-action, button.suggested-action:hover, button.suggested-action:
 popover.background, popover.background > arrow, popover.background > contents, .popover, .popover > arrow, .popover > contents {
   border-radius: 10px; }
 
+.csd.popup decoration, .popup decoration {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28); }
+
+window.popup.background, window.csd.popup.background {
+  background-color: transparent; }
+
 menu, .menu, .context-menu, popover.touch-selection, .csd popover.touch-selection,
-popover.background.touch-selection, .csd popover.background.touch-selection {
-  padding: 5px 0; }
+popover.background.touch-selection, .csd popover.background.touch-selection, .csd menu, .csd .menu {
+  margin: 0;
+  padding: 5px 0;
+  border: none;
+  border-radius: 10px;
+  background-color: #F4F4F4; }
   menu menuitem, .menu menuitem, .context-menu menuitem, popover.touch-selection menuitem, .csd popover.touch-selection menuitem,
-  popover.background.touch-selection menuitem {
-    border-radius: 5px;
-    margin: 0 5px; }
+  popover.background.touch-selection menuitem, .csd menu menuitem, .csd .menu menuitem {
+    min-height: 18px;
+    margin: 0 5px;
+    padding: 4px 10px;
+    border-radius: 5px; }
+    menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover, popover.touch-selection menuitem:hover, .csd menu menuitem:hover, .csd .menu menuitem:hover {
+      color: #FFFFFF;
+      background-color: #FF3B30; }
+      menu menuitem:hover label, menu menuitem:hover image, menu menuitem:hover arrow, menu menuitem:hover accelerator, .menu menuitem:hover label, .menu menuitem:hover image, .menu menuitem:hover arrow, .menu menuitem:hover accelerator, .context-menu menuitem:hover label, popover.touch-selection menuitem:hover label, .context-menu menuitem:hover image, popover.touch-selection menuitem:hover image, .context-menu menuitem:hover arrow, popover.touch-selection menuitem:hover arrow, .context-menu menuitem:hover accelerator, popover.touch-selection menuitem:hover accelerator, .csd menu menuitem:hover label, .csd menu menuitem:hover image, .csd menu menuitem:hover arrow, .csd menu menuitem:hover accelerator, .csd .menu menuitem:hover label, .csd .menu menuitem:hover image, .csd .menu menuitem:hover arrow, .csd .menu menuitem:hover accelerator {
+        color: #FFFFFF; }
+    menu menuitem:disabled, .menu menuitem:disabled, .context-menu menuitem:disabled, popover.touch-selection menuitem:disabled, .csd menu menuitem:disabled, .csd .menu menuitem:disabled {
+      color: rgba(0, 0, 0, 0.3); }
+    menu menuitem image, .menu menuitem image, .context-menu menuitem image, popover.touch-selection menuitem image, .csd popover.touch-selection menuitem image,
+    popover.background.touch-selection menuitem image, .csd menu menuitem image, .csd .menu menuitem image {
+      margin-right: 4px; }
+    menu menuitem accelerator, .menu menuitem accelerator, .context-menu menuitem accelerator, popover.touch-selection menuitem accelerator, .csd popover.touch-selection menuitem accelerator,
+    popover.background.touch-selection menuitem accelerator, .csd menu menuitem accelerator, .csd .menu menuitem accelerator {
+      color: rgba(0, 0, 0, 0.4); }
+    menu menuitem arrow, .menu menuitem arrow, .context-menu menuitem arrow, popover.touch-selection menuitem arrow, .csd popover.touch-selection menuitem arrow,
+    popover.background.touch-selection menuitem arrow, .csd menu menuitem arrow, .csd .menu menuitem arrow {
+      min-width: 16px;
+      min-height: 16px; }
+  menu separator, .menu separator, .context-menu separator, popover.touch-selection separator, .csd popover.touch-selection separator,
+  popover.background.touch-selection separator, .csd menu separator, .csd .menu separator {
+    margin: 4px 10px;
+    min-height: 1px;
+    background-color: rgba(0, 0, 0, 0.12); }
+  menu > arrow, .menu > arrow, .context-menu > arrow, popover.touch-selection > arrow, .csd popover.touch-selection > arrow,
+  popover.background.touch-selection > arrow, .csd menu > arrow, .csd .menu > arrow {
+    border: none;
+    background-color: #F4F4F4; }
 
 tooltip.background {
   border-radius: 6px; }
@@ -4499,196 +4539,60 @@ infobar.warning button:active, infobar.warning button.flat:active, infobar.warni
   background-color: transparent;
   box-shadow: none;
   color: white;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
   #panel_window menubar, #panel_window menubar > menuitem {
     background-color: transparent;
     color: white;
     box-shadow: none; }
   #panel_window menubar > menuitem {
-    border-radius: 6px; }
+    margin: 3px 1px;
+    padding: 0 8px;
+    border-radius: 7px; }
     #panel_window menubar > menuitem:hover {
-      background-color: rgba(255, 255, 255, 0.18); }
+      background-color: rgba(255, 255, 255, 0.16); }
+  #panel_window menubar menu > menuitem {
+    font-weight: normal; }
 
 window.background.lightdm entry {
-  padding: 6px 16px;
+  min-height: 22px;
+  padding: 8px 18px;
   border-radius: 99px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
   color: white;
-  caret-color: white; }
+  caret-color: white;
+  text-shadow: none; }
+  window.background.lightdm entry:hover {
+    background-color: rgba(255, 255, 255, 0.18); }
   window.background.lightdm entry:focus {
-    border-color: rgba(255, 255, 255, 0.45);
-    background-color: rgba(255, 255, 255, 0.22); }
+    border-color: #FF3B30;
+    background-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.45), 0 6px 18px rgba(0, 0, 0, 0.18); }
+  window.background.lightdm entry selection {
+    background-color: rgba(255, 255, 255, 0.35);
+    color: white; }
   window.background.lightdm entry image {
     color: rgba(255, 255, 255, 0.85); }
 
-window.background.lightdm label {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-
-.csstage .unlockbox {
-  color: white;
-  font-size: 15px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
-
-.csstage .clock {
-  color: white;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
-
-.csstage .toppanel {
+window.background.lightdm button, window.background.lightdm button.toggle-button, window.background.lightdm button.flat.option-button {
+  border-radius: 99px;
   border-color: transparent;
-  border-style: none;
-  color: white;
   background-color: transparent;
-  background-image: none; }
-
-.csstage .audiopanel, .csstage .infopanel {
-  border-width: 0;
-  border-radius: 14px;
-  margin: 8px;
-  background-color: rgba(255, 255, 255, 0.18); }
-
-.csstage .notificationwidget, .csstage .powerwidget {
-  font-size: 12px;
-  font-weight: bold;
-  color: white;
-  background-color: transparent;
-  background-image: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  padding: 6px; }
-
-.csstage .auth-message {
-  font-size: 14px;
-  color: #ff928c;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
-
-.csstage .caps-message {
-  font-size: 14px;
-  color: #FFD60A;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
-
-.csstage .framedimage {
-  border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  background-color: rgba(255, 255, 255, 0.18);
-  background-clip: border-box;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
-
-.csstage .passwordentry {
-  font-size: 14px;
-  min-height: 22px;
-  padding: 5px 16px;
-  border-radius: 99px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-image: none;
-  background-image: none;
-  background-color: rgba(255, 255, 255, 0.18);
-  box-shadow: none;
-  color: white;
-  caret-color: white; }
-  .csstage .passwordentry progress {
-    margin: 2px 12px;
-    padding: 0;
-    border-radius: 0;
-    border-width: 0 0 2px;
-    border-color: rgba(255, 59, 48, 0.8);
-    background-color: transparent; }
-  .csstage .passwordentry image {
-    color: rgba(255, 255, 255, 0.8); }
-  .csstage .passwordentry image.left {
-    padding-right: 8px; }
-  .csstage .passwordentry:backdrop {
-    font-family: monospace;
-    font-size: 13px;
-    color: white; }
-
-.csstage .transparentbutton {
-  -gtk-icon-style: requested;
-  min-width: 22px;
-  min-height: 22px;
-  padding: 6px;
-  border-radius: 99px;
-  -gtk-outline-radius: 99px;
-  outline-color: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-image: none;
-  background-image: none;
-  background-color: rgba(255, 255, 255, 0.18);
-  box-shadow: none;
-  color: white; }
-  .csstage .transparentbutton image {
-    color: white; }
-  .csstage .transparentbutton:disabled image {
-    color: rgba(255, 255, 255, 0.4); }
-
-.csstage .passwordentry:hover, .csstage .transparentbutton:hover {
-  background-color: rgba(255, 255, 255, 0.26);
-  border-color: rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.9);
   box-shadow: none; }
-
-.csstage .passwordentry:focus, .csstage .transparentbutton:focus {
-  background-color: rgba(255, 255, 255, 0.26);
-  border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.45); }
-
-.csstage .passwordentry:hover:focus, .csstage .transparentbutton:hover:focus {
-  background-color: rgba(255, 255, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.55); }
-
-.csstage .passwordentry:active, .csstage .passwordentry:active:focus, .csstage .transparentbutton:active, .csstage .transparentbutton:active:focus {
-  background-color: rgba(255, 255, 255, 0.38);
-  border-color: rgba(255, 255, 255, 0.55); }
-
-.csstage .volumeslider {
-  min-height: 24px;
-  min-width: 100px;
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #FF3B30;
-  padding: 3px 0; }
-
-.csstage scale.volumeslider slider {
-  min-height: 24px;
-  min-width: 4px;
-  margin: -9px; }
-
-.csstage .volumeslider:disabled {
-  background-color: rgba(255, 255, 255, 0.5); }
-
-.csstage .trackname {
-  font-size: 14px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  background-image: none;
-  background-color: transparent; }
-
-.csstage .albumartist {
-  font-size: 11px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  background-image: none;
-  background-color: transparent; }
-
-.csstage viewport, .csstage GtkViewport {
-  background-color: transparent;
-  background-image: none; }
-
-.csstage .osk-button {
-  -gtk-icon-style: requested;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-image: none;
-  box-shadow: none;
-  background-image: none;
-  background-color: rgba(255, 255, 255, 0.18);
-  border-radius: 99px;
-  color: white; }
-  .csstage .osk-button image {
+  window.background.lightdm button:hover, window.background.lightdm button.toggle-button:hover, window.background.lightdm button.flat.option-button:hover {
+    border-color: transparent;
+    background-color: rgba(255, 255, 255, 0.16); }
+  window.background.lightdm button:active, window.background.lightdm button.selected, window.background.lightdm button:checked, window.background.lightdm button.toggle-button:active, window.background.lightdm button.toggle-button.selected, window.background.lightdm button.toggle-button:checked, window.background.lightdm button.flat.option-button:active, window.background.lightdm button.flat.option-button.selected, window.background.lightdm button.flat.option-button:checked {
+    border-color: transparent;
+    background-color: rgba(255, 255, 255, 0.26);
     color: white; }
-  .csstage .osk-button:disabled image {
-    color: rgba(255, 255, 255, 0.4); }
-  .csstage .osk-button:hover, .csstage .osk-button:focus {
-    background-color: rgba(255, 255, 255, 0.26); }
-  .csstage .osk-button:active {
-    background-color: rgba(255, 255, 255, 0.38); }
 
-.csstage .osk-popover {
-  background-color: rgba(0, 0, 0, 0.7); }
+window.background.lightdm label {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 
 /* monterra-knoepfe: anfang */
 headerbar button.titlebutton.close,

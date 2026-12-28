@@ -1,0 +1,10 @@
+{
+  "uuid": "monterra-lock-screen@monterra",
+  "name": "Monterra Lock Screen",
+  "description": "Shows the desktop picture softly blurred behind the lock screen instead of almost black.",
+  "version": "1.0",
+  "cinnamon-version": ["6.8"],
+  "max-instances": 1,
+  "author": "Monterra",
+  "url": "https://github.com/planetblogger/Monterra"
+}

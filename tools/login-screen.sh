@@ -85,7 +85,7 @@ cp -r "$ROOT/icons/Monterra" "$ROOT/icons/Monterra-Cursor" /usr/share/icons/
 IMG="Monterra-Login-$FARBE-$V.jpg"
 [ -f "$ROOT/components/login/$IMG" ] || { echo "$IMG fehlt im Paket."; exit 1; }
 rm -f "$BG"/Monterra-Login-*.jpg          # nur das gewählte Bild systemweit ablegen
-cp "$ROOT/components/login/$IMG" "$BG/"
+cp "$ROOT/components/login/$IMG" "$ROOT/components/login/monterra-login-logo.png" "$BG/"
 COLOR="$(awk -v f="$IMG" '$1 == f {print $2}' "$ROOT/components/login/colors.txt")"
 [ -n "$COLOR" ] || COLOR="#10143F"
 chmod -R a+rX /usr/share/themes/Monterra* /usr/share/icons/Monterra* "$(dirname "$BG")"
@@ -117,7 +117,7 @@ cursor-theme-name=Monterra-Cursor
 cursor-theme-size=24
 font-name=$FONT
 clock-format=%a. %e. %b  %H:%M
-logo=
+logo=$BG/monterra-login-logo.png
 EOF
 
 # 4) Hinweis, falls ein anderer Greeter aktiv ist

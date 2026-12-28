@@ -3,7 +3,7 @@
 Baut Monterra in allen 13 Akzentfarben und legt für jede Farbe nur die Dateien ab,
 die sich von der blauen Grundfassung unterscheiden (spart rund 90 % Platz).
 
-usage: make_accents.py PAKET_THEMES_DIR      (z. B. …/Monterra/themes)
+usage: make_accents.py PAKET_THEMES_DIR [MINT_THEMES_QUELLEN]   (z. B. …/Monterra/themes)
   -> THEMES/Monterra, THEMES/Monterra-Dark          (Blue, vollständig)
      THEMES/accents/<Colour>/Monterra[-Dark]/…       (nur Abweichungen)
 """
@@ -26,7 +26,7 @@ TMP = Path("/tmp/monterra-accents")
 def build(name):
     env = dict(os.environ, MONTERRA_ACCENT=name, MONTERRA_WORK=str(TMP / "work" / name),
                MONTERRA_DIST=str(TMP / "dist" / name))
-    subprocess.run([sys.executable, str(HERE / "build.py")], env=env, check=True,
+    subprocess.run([sys.executable, str(HERE / "build.py")] + sys.argv[2:3], env=env, check=True,
                    stdout=subprocess.DEVNULL)
     return name
 

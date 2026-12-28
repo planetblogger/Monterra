@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Monterra Lock Screen"
+msgstr "Monterra Pantalla de bloqueo"
+
+msgid "Shows the desktop picture softly blurred behind the lock screen instead of almost black."
+msgstr "Muestra el fondo de escritorio difuminado detrás de la pantalla de bloqueo en lugar de casi negro."
